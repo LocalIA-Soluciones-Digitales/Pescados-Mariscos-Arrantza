@@ -473,7 +473,11 @@ export function leerAlbaran(ocr: OcrCaja[]): AlbaranLeido {
       const t = textoFila(f);
       // «Subtotal: 429,75» y luego «Pedido: … Albarán: …» (Conifres junta
       // varios albaranes en una factura): la tabla sigue con el siguiente.
-      if (/^\s*subtotal\b/i.test(t) && !FIN_TABLA.test(t.replace(/subtotal/i, '')) && /\b(pedido|albar[aá]n)\b/i.test(textoFila(filas[i + 1] ?? f))) return false;
+      // Entre medias puede ir la trazabilidad («Técnica de pesca…», M11632).
+      if (/^\s*subtotal\b/i.test(t) && !FIN_TABLA.test(t.replace(/subtotal/i, ''))) {
+        const sigue = filas.slice(i + 1).map(textoFila).find((s) => !/t[eé]cnica de pesca|[aá]rea de pesca|nombre t[eé]cnico|m[eé]todo de producci/i.test(s));
+        if (sigue && /\b(pedido|albar[aá]n)\b/i.test(sigue)) return false;
+      }
       // «suma y sigue … 1.245,02»: la tabla sigue en la página siguiente.
       return f.cy > yPrimera + 1 && FIN_TABLA.test(t) && !/suma\s+y\s+sigue/i.test(t) && (!CABECERA.test(t) || FIN_FUERTE.test(t));
     })?.cy ?? Infinity;

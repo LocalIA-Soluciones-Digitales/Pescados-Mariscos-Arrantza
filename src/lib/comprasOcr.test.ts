@@ -451,6 +451,30 @@ describe('casos reales 16/17-10', () => {
     expect(a.total).toBe(354.25);
   });
 
+  it('Conifres M11632: con la trazabilidad entre el «Subtotal» y el 2º albarán, también lo lee', () => {
+    const a = leerAlbaran(
+      cajas([
+        'Factura Nº M11632',
+        fila('Descripción  Lote', 'Cantidad', 'Precio', 'Importe'),
+        'Pedido: PV26514 ( Orden 01618-003-0101 ) Albarán: 07/11/2026 AM/OUT/11997',
+        fila('[3077] CALAMAR MARRUECOS 3P  [MOUTANABI]0007', '4,650', '11,000', '51,15 €'),
+        'Subtotal:  51,15  €',
+        'Técnica de pesca:  Redes de trasmallo (Miños, etc.)  Área de pesca:  34.0  Atlantic, Eastern Central',
+        'Pedido: PV26523 ( Orden 01618-003-0110 ) Albarán: 07/11/2026 AM/OUT/12006',
+        fila('[4705] VIEIRA DEL PACIFICO 1/2 CONCHA 20/30 KG  [01190]EUR0025', '1,000', '13,500', '13,50 €'),
+        'Subtotal:  13,50  €',
+        'Área de pesca:  87.1.4 Northern Oceanic  Nombre técnico:  argopecten purpuratus',
+        'Base Imponible  64,65 €',
+        'Total  72,02 €',
+      ]),
+    );
+    expect(a.lineas.map((l) => [l.texto, l.kg, l.importe])).toEqual([
+      ['CALAMAR MARRUECOS 3P', 4.65, 51.15],
+      ['VIEIRA DEL PACIFICO 1/2 CONCHA 20/30', 1, 13.5],
+    ]);
+    expect(a.total).toBe(72.02);
+  });
+
   it('Gaizka: el albarán que cita la factura lleva serie («G / 926.237»)', () => {
     const a = leerAlbaran(cajas(['FACTURA', 'Albarán nº  G /  926.237  de fecha  10/10/2026']));
     expect(a.albaranes).toEqual(['G / 926.237']);
