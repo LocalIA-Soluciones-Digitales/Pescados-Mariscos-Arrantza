@@ -4,7 +4,7 @@
 // está todo lo que el gremio dice que se ha comprado.
 import { normalizarCompra, PROVEEDORES_CONOCIDOS, unificarProveedor, type ReciboListado } from './comprasOcr';
 
-type CompraBasica = { proveedor: string | null; fecha: string; numero: string | null; total: number | null; estado: string; tipo?: string };
+type CompraBasica = { proveedor: string | null; fecha: string; numero: string | null; total: number | null; estado: string; tipo?: string; origen?: string };
 
 export interface ContrasteListado {
   total: number;
@@ -17,6 +17,10 @@ export interface ContrasteListado {
   // En Gastos de un mayorista del listado, en esas fechas, y que el
   // listado no trae: repetidas o con el proveedor mal puesto.
   sobran: CompraBasica[];
+  // Lo que suma en Gastos lo del gremio (lo casado y lo repetido).
+  enGastos: number;
+  // Casadas, pero todavía «por revisar»: aún no cuentan en Caja.
+  porConfirmar: number;
 }
 
 // Nóminas, Hacienda, autónomos, luz, teléfono, gestoría…: no los compra el
@@ -34,7 +38,7 @@ export function contrastarListado(recibos: ReciboListado[], compras: CompraBasic
   const vivas = compras.filter((c) => c.estado !== 'anulada' && c.proveedor);
   const conocidos = vivas.map((c) => c.proveedor!);
   const usadas = new Set<CompraBasica>();
-  const r: ContrasteListado = { total: 0, recibos: recibos.length, estan: 0, faltan: [], distintos: [], sobran: [] };
+  const r: ContrasteListado = { total: 0, recibos: recibos.length, estan: 0, faltan: [], distintos: [], sobran: [], enGastos: 0, porConfirmar: 0 };
   const delProveedor = (rec: ReciboListado) => {
     const prov = normalizarCompra(unificarProveedor(rec.proveedor, conocidos));
     return vivas.filter((c) => !usadas.has(c) && normalizarCompra(c.proveedor) === prov);
@@ -95,13 +99,18 @@ export function contrastarListado(recibos: ReciboListado[], compras: CompraBasic
   const fechas = recibos.map((x) => x.fecha).sort();
   if (fechas.length) {
     const provs = new Set(recibos.map((x) => normalizarCompra(unificarProveedor(x.proveedor, conocidos))));
+    const delListado = (c: CompraBasica) => provs.has(normalizarCompra(c.proveedor));
     // También las de proveedor mal leído («Código»): no es ninguno conocido.
+    // Solo si falta alguna factura, que podría ser esa; con todas en Gastos
+    // son otros gastos (alarma, gasolina…) y no descuadran nada.
     const nombres = PROVEEDORES_CONOCIDOS.map((k) => k.nombre);
-    const desconocido = (c: CompraBasica) => !nombres.includes(unificarProveedor(c.proveedor, nombres) ?? '');
+    const desconocido = (c: CompraBasica) => r.faltan.length > 0 && c.origen !== 'fijo' && !nombres.includes(unificarProveedor(c.proveedor, nombres) ?? '');
     r.sobran = vivas.filter(
       (c) =>
-        !usadas.has(c) && esDelGremio(c) && c.fecha >= fechas[0] && c.fecha <= fechas.at(-1)! && (provs.has(normalizarCompra(c.proveedor)) || desconocido(c)),
+        !usadas.has(c) && esDelGremio(c) && c.fecha >= fechas[0] && c.fecha <= fechas.at(-1)! && (delListado(c) || desconocido(c)),
     );
+    r.enGastos = Math.round([...usadas, ...r.sobran.filter(delListado)].reduce((t, c) => t + (c.total ?? 0), 0) * 100) / 100;
+    r.porConfirmar = [...usadas].filter((c) => c.estado === 'pendiente').length;
   }
   r.total = Math.round(r.total * 100) / 100;
   return r;
@@ -159,7 +168,14 @@ export interface NotaListado {
   faltan: { proveedor: string; dia: string; factura: string; importe: number | null }[];
   distintos: { proveedor: string; factura: string; importe: number | null; guardado: number | null }[];
   sobran: { proveedor: string; dia: string; total: number | null }[];
+  // Solo con el contraste en vivo.
+  enGastos: number | null;
+  porConfirmar: number;
 }
+
+// Todo lo del gremio está en Gastos, con su importe y una sola vez.
+export const cuadraListado = (l: NotaListado): boolean =>
+  l.recibos != null && l.estan === l.recibos && !l.faltan.length && !l.distintos.length && !l.sobran.length;
 
 const SECCIONES = {
   faltan: 'Faltan: ',
@@ -189,6 +205,8 @@ export function leerNotaListado(texto: string | null, compras?: CompraBasica[]):
       faltan: c.faltan.map((f) => ({ proveedor: nombre(f.proveedor), dia: dia(f.fecha), factura: f.factura, importe: f.importe })),
       distintos: c.distintos.map((d) => ({ proveedor: nombre(d.recibo.proveedor), factura: d.recibo.factura, importe: d.recibo.importe, guardado: d.guardado })),
       sobran: c.sobran.map((s) => ({ proveedor: s.proveedor ?? '', dia: dia(s.fecha), total: s.total })),
+      enGastos: c.enGastos,
+      porConfirmar: c.porConfirmar,
     };
   }
   const nota = texto.split('\n')[0];
@@ -228,5 +246,7 @@ export function leerNotaListado(texto: string | null, compras?: CompraBasica[]):
     faltan,
     distintos,
     sobran,
+    enGastos: null,
+    porConfirmar: 0,
   };
 }

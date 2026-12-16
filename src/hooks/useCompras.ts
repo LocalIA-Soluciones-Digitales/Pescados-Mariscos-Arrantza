@@ -7,7 +7,7 @@ import type { MarcasAlbaran } from '@/lib/comprasMarcas';
 import { normalizarCompra } from '@/lib/comprasOcr';
 
 const BUCKET = 'compras';
-const MAX_ROWS = 300;
+export const MAX_ROWS = 300;
 // Todo menos ocr_marcas (unos KB por albarán), que solo se pide al abrir uno.
 const COLUMNAS =
   'id, cliente_id, estado, tipo, origen, albaranes, nota, fecha, proveedor, numero, total, lineas, foto_path, ocr_texto, caja_movimiento_id, confirmada_at, created_at, updated_at';

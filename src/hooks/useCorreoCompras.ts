@@ -18,12 +18,13 @@ import { leerAlbaran, unificarProveedor } from '@/lib/comprasOcr';
 import { juntarHojas, leerArchivo } from '@/lib/comprasBandeja';
 import { calcularMarcas } from '@/lib/comprasMarcas';
 import { esAtrasado, lineasDeCompra, notaAtrasado, notaQuitadas } from '@/lib/comprasProductos';
-import { conRecibos, contrastarListado, notaListado } from '@/lib/comprasListado';
+import { conRecibos, contrastarListado, MARCA_LISTADO, notaListado } from '@/lib/comprasListado';
 import { buscarCoincidencia, confirmarCoincidencia, describirCoincidencia, describirNoCoincide, mismasLineas } from '@/lib/comprasCoincidencias';
 
 const COLUMNAS =
   'id, nombre, tipo_mime, remitente, remitente_original, asunto, recibido, archivo_path, estado, compra_id, nota, tomado_at, created_at';
 const MAX_ROWS = 60;
+const MAX_LISTADOS = 12;
 const RETOMAR_MS = 3 * 60_000;
 
 type ComprasDatos = ReturnType<typeof useCompras>;
@@ -39,6 +40,9 @@ const pendiente = (c: CompraCorreo) =>
 
 export function useCorreoCompras(datos: ComprasDatos, productos: Producto[]) {
   const [correo, setCorreo] = useState<CompraCorreo[]>([]);
+  // Listados del gremio de las últimas semanas: aparte, porque en `correo`
+  // solo caben unas dos semanas de documentos.
+  const [listados, setListados] = useState<CompraCorreo[]>([]);
   const [leyendo, setLeyendo] = useState<string | null>(null);
   const ocupado = useRef(false);
   // Lo último de compras y productos, sin reiniciar el proceso en cada render.
@@ -46,7 +50,16 @@ export function useCorreoCompras(datos: ComprasDatos, productos: Producto[]) {
   ref.current = { datos, productos };
 
   const fetchCorreo = useCallback(async () => {
-    const { data } = await supabase.from('compras_correo').select(COLUMNAS).order('created_at', { ascending: false }).limit(MAX_ROWS);
+    const [{ data }, { data: gremio }] = await Promise.all([
+      supabase.from('compras_correo').select(COLUMNAS).order('created_at', { ascending: false }).limit(MAX_ROWS),
+      supabase
+        .from('compras_correo')
+        .select(COLUMNAS)
+        .like('nota', `${MARCA_LISTADO}%`)
+        .order('created_at', { ascending: false })
+        .limit(MAX_LISTADOS),
+    ]);
+    if (gremio) setListados(gremio as CompraCorreo[]);
     setCorreo((data as CompraCorreo[] | null) ?? []);
     return (data as CompraCorreo[] | null) ?? [];
   }, []);
@@ -295,7 +308,7 @@ export function useCorreoCompras(datos: ComprasDatos, productos: Producto[]) {
     return data?.signedUrl ?? null;
   }, []);
 
-  return { correo, leyendo, desfasado, reintentar, guardarIgualmente, descartar, urlArchivo };
+  return { correo, listados, leyendo, desfasado, reintentar, guardarIgualmente, descartar, urlArchivo };
 }
 
 export type CorreoCompras = ReturnType<typeof useCorreoCompras>;

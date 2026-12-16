@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastarListado, notaListado } from './comprasListado';
+import { conRecibos, contrastarListado, cuadraListado, leerNotaListado, notaListado } from './comprasListado';
 
 const compra = (proveedor: string, fecha: string, numero: string | null, total: number | null, estado = 'confirmada') => ({
   proveedor,
@@ -126,5 +126,38 @@ describe('Capotinas: el sábado manda factura y no albarán (listado real del 07
       expect(c.estan).toBe(1);
       expect(c.distintos).toEqual([{ recibo: recibos[1], guardado: 2797.67 }]);
     }
+  });
+});
+
+describe('¿cuadra la semana?', () => {
+  const recibos = [
+    { proveedor: 'ARRAIZA GUTIERREZ, S.L.', fecha: '2026-12-01', factura: '025988', importe: 186.37 },
+    { proveedor: 'ARRAINKO ANAIAK, S.L.', fecha: '2026-12-05', factura: '015965', importe: 261.07 },
+  ];
+  const nota = conRecibos('Listado del gremio al 05-12: no cuenta como gasto.', '2026-12-05', recibos);
+  const arraiza = { ...compra('Arraiza Gutiérrez, S.L.', '2026-12-01', '25988', 186.37), tipo: 'factura' };
+  const arrainko = { ...compra('Arrainko Anaiak, S.L.', '2026-12-05', null, 261.07, 'pendiente'), tipo: 'albaran' };
+  const otros = [
+    { ...compra('Alquiler de locales comerciales', '2026-12-01', null, 1632), origen: 'fijo' },
+    { ...compra('Seguridad Incendios Sercoin, S.A.U.', '2026-12-01', null, 25.41), origen: 'email' },
+  ];
+
+  it('sí, aunque esa semana haya alquiler u otros gastos que no son del gremio', () => {
+    const l = leerNotaListado(nota, [arraiza, arrainko, ...otros])!;
+    expect(cuadraListado(l)).toBe(true);
+    expect(l).toMatchObject({ enGastos: 447.44, porConfirmar: 1, sobran: [] });
+  });
+
+  it('no, si una está repetida', () => {
+    const l = leerNotaListado(nota, [arraiza, arrainko, { ...arrainko, total: 289.45 }])!;
+    expect(cuadraListado(l)).toBe(false);
+    expect(l.enGastos).toBe(736.89);
+  });
+
+  it('no, si falta una; la de proveedor desconocido puede ser esa, el gasto fijo no', () => {
+    const l = leerNotaListado(nota, [arraiza, ...otros])!;
+    expect(cuadraListado(l)).toBe(false);
+    expect(l.sobran.map((s) => s.total)).toEqual([25.41]);
+    expect(l.enGastos).toBe(186.37);
   });
 });
