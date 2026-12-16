@@ -2,9 +2,7 @@ import { useMemo, useState } from 'react';
 import { usePedidos } from '@/hooks/usePedidos';
 import { useCodigosPedido } from '@/hooks/useCodigosPedido';
 import type { Pedido, PedidoEstado, PedidoEstadoPago } from '@/types/pedido';
-import { formatLineaCantidad } from '@/lib/unidadVenta';
-import { etiquetaPreparacion } from '@/lib/preparacion';
-import { desglosePedido, subtotalLinea } from '@/lib/pedidoDesglose';
+import PedidoDetalle from './PedidoDetalle';
 import DiaNavigator from '@/components/base/DiaNavigator';
 
 const ESTADO_PAGO_LABELS: Record<PedidoEstadoPago, string> = {
@@ -168,10 +166,10 @@ function PedidoCard({
   onDelete: (id: string) => void;
   codigoDe: ReturnType<typeof useCodigosPedido>['codigoDe'];
 }) {
-  const [expanded, setExpanded] = useState(false);
+  // Lo que está por hacer se ve entero sin pulsar; lo terminado, resumido.
+  const [expanded, setExpanded] = useState(pedido.estado === 'nuevo' || pedido.estado === 'confirmado');
   const next = NEXT_ESTADO[pedido.estado];
   const telefono = pedido.cliente_telefono?.replace(/\D/g, '');
-  const desglose = desglosePedido(pedido);
 
   return (
     <div className="bg-background-50 border border-background-200/70 rounded-xl shadow-card hover:shadow-card-hover transition-shadow duration-200 p-3">
@@ -203,7 +201,7 @@ function PedidoCard({
               </span>
             )}
           </div>
-          <p className="text-sm font-medium text-foreground-950 mt-1">
+          <p className="text-base font-semibold text-foreground-950 mt-1">
             {pedido.cliente_nombre || 'Sin nombre'}
             {pedido.cliente_negocio ? ` · ${pedido.cliente_negocio}` : ''}
           </p>
@@ -214,53 +212,14 @@ function PedidoCard({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="text-xs text-foreground-500 hover:text-foreground-950 mb-2"
+        aria-expanded={expanded}
+        className="inline-flex items-center gap-1 rounded text-xs text-foreground-500 hover:text-foreground-950 mb-2"
       >
-        {pedido.total_productos} producto{pedido.total_productos === 1 ? '' : 's'} · {pedido.peso_total} kg {expanded ? '▲' : '▼'}
+        {pedido.total_productos} producto{pedido.total_productos === 1 ? '' : 's'} · {pedido.peso_total} kg
+        <i className={`ri-arrow-down-s-line text-base leading-none transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true"></i>
       </button>
 
-      {expanded && (
-        <div className="bg-background-100 rounded-lg p-2.5 mb-2 space-y-1">
-          {pedido.items.map((item, idx) => (
-            <div key={idx} className="text-xs text-foreground-600 pb-1.5 border-b border-background-200/70">
-              <div className="flex items-start justify-between gap-3">
-                <p>
-                  {codigoDe(item) && (
-                    <span className="inline-block mr-1.5 px-1.5 rounded bg-primary-100/70 text-primary-700 font-mono font-semibold" title="Código de báscula">
-                      {codigoDe(item)}
-                    </span>
-                  )}
-                  {formatLineaCantidad(item)} — {item.nombre}
-                </p>
-                <p className="flex-shrink-0 text-right tabular-nums">
-                  <span className="text-foreground-400">{formatPrecio(item.precioKg)}/{item.unidad === 'ud' ? 'ud' : 'kg'}</span>
-                  <span className="ml-2 font-medium text-foreground-950">{formatPrecio(subtotalLinea(item))}</span>
-                </p>
-              </div>
-              {etiquetaPreparacion(item.preparacion) && (
-                <p className="mt-0.5">Preparación: <span className="font-medium text-foreground-950">{etiquetaPreparacion(item.preparacion)}</span></p>
-              )}
-              {item.nota && <p className="mt-0.5">Nota: "{item.nota}"</p>}
-            </div>
-          ))}
-          <div className="text-xs text-foreground-600 tabular-nums space-y-0.5">
-            <p className="flex justify-between gap-3"><span>Productos</span><span>{formatPrecio(desglose.productos)}</span></p>
-            {desglose.envio > 0 && (
-              <p className="flex justify-between gap-3"><span>Envío a domicilio</span><span>{formatPrecio(desglose.envio)}</span></p>
-            )}
-            <p className="flex justify-between gap-3 font-semibold text-foreground-950"><span>Total estimado</span><span>{formatPrecio(pedido.importe_estimado)}</span></p>
-          </div>
-          {pedido.notas && <p className="text-xs text-foreground-500 italic mt-1">Notas: {pedido.notas}</p>}
-          {pedido.metodo_entrega === 'home' && (
-            <p className="text-xs text-foreground-500 mt-1">
-              {pedido.cliente_direccion}, {pedido.cliente_ciudad} {pedido.cliente_cp}
-            </p>
-          )}
-          {pedido.instrucciones_entrega && (
-            <p className="text-xs text-foreground-600">Instrucciones de entrega: {pedido.instrucciones_entrega}</p>
-          )}
-        </div>
-      )}
+      {expanded && <PedidoDetalle pedido={pedido} codigoDe={codigoDe} />}
 
       <div className="flex items-center gap-1.5 flex-wrap">
         {telefono && (
