@@ -6,6 +6,7 @@ import { esProveedorGasto, normalizarCompra, sumaLineas } from '@/lib/comprasOcr
 import { MARCA_LISTADO } from '@/lib/comprasListado';
 import { dudaLinea, leerDictado, NO_PRODUCTO, sugerirProducto } from '@/lib/comprasProductos';
 import { esPdf } from '@/lib/comprasPdf';
+import { abrirEnPestana } from '@/lib/abrirEnPestana';
 import type { MarcasAlbaran } from '@/lib/comprasMarcas';
 import { buscarCoincidencia, confirmarCoincidencia, describirCoincidencia, describirNoCoincide } from '@/lib/comprasCoincidencias';
 import type { CorreoCompras } from '@/hooks/useCorreoCompras';
@@ -1278,8 +1279,7 @@ function Correo({ correo, compras, onAbrir }: { correo: CorreoCompras; compras: 
   // El proveedor que sacó el lector antes que la dirección de correo.
   const nombre = (c: CompraCorreo) => compraDe(c)?.proveedor || quien(c);
   const verArchivo = async (c: CompraCorreo) => {
-    const url = await correo.urlArchivo(c.archivo_path);
-    if (url) window.open(url, '_blank', 'noopener');
+    await abrirEnPestana(() => correo.urlArchivo(c.archivo_path));
   };
   const accion = async (c: CompraCorreo, fn: () => Promise<unknown>) => {
     setTrabajando(c.id);
@@ -1868,11 +1868,10 @@ export default function ComprasPanel({ datos, productos, correo }: { datos: Comp
         </div>
       )}
 
-      <CuadreGremio correo={correo} compras={datos.compras} cargando={datos.loading} onAbrir={setAbiertaId} />
-
       {/* Móvil: la columna lateral se deshace (contents) para ordenar las piezas:
-          subir y resumen arriba, la lista de albaranes en medio y el correo al final. */}
+          subir, cuadre del gremio y resumen arriba, la lista de albaranes en medio y el correo al final. */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:items-start">
+        <CuadreGremio correo={correo} compras={datos.compras} cargando={datos.loading} onAbrir={setAbiertaId} />
         <aside className="contents lg:block lg:space-y-4 lg:sticky" style={{ top: 'calc(var(--admin-header-height, 0px) + 1.5rem)' }}>
           <div className="order-1 space-y-4 empty:hidden">
           {bandeja.hojas.length === 0 && <Captura onFotos={bandeja.añadir} />}
