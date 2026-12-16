@@ -548,6 +548,7 @@ create table if not exists public.pedidos (
   cliente_direccion text,
   cliente_ciudad text,
   cliente_cp text,
+  instrucciones_entrega text,
   fecha_preferida text,
   hora_preferida text,
   notas text,
@@ -576,7 +577,8 @@ alter table public.pedidos
   add column if not exists metodo_pago text not null default 'whatsapp' check (metodo_pago in ('whatsapp', 'stripe', 'bizum', 'cuenta')),
   add column if not exists estado_pago text not null default 'no_aplica' check (estado_pago in ('no_aplica', 'pendiente', 'pagado', 'fallido')),
   add column if not exists stripe_session_id text,
-  add column if not exists stripe_payment_intent_id text;
+  add column if not exists stripe_payment_intent_id text,
+  add column if not exists instrucciones_entrega text;
 
 -- El check de metodo_pago ya existía sin 'bizum'/'cuenta' antes de añadir el
 -- pago manual por Bizum y los pedidos "a cuenta" de hostelería — en una
@@ -616,13 +618,19 @@ create index if not exists idx_pedidos_device_id on public.pedidos (device_id);
 -- El cliente envía el pedido desde la web (sin sesión) siempre vía
 -- esta función, nunca por insert directo — no hay policy de insert
 -- para anon sobre la tabla.
+-- La versión sin p_instrucciones_entrega se quita para que no queden dos
+-- funciones que encajen con la misma llamada.
+drop function if exists public.crear_pedido(
+  uuid, jsonb, integer, numeric, numeric, text, text, text, text, text,
+  text, text, text, text, text, text, uuid, text
+);
 create or replace function public.crear_pedido(
   p_site_key uuid, p_items jsonb, p_total_productos integer, p_peso_total numeric,
   p_importe_estimado numeric, p_metodo_entrega text, p_cliente_nombre text,
   p_cliente_negocio text, p_cliente_telefono text, p_cliente_email text,
   p_cliente_direccion text, p_cliente_ciudad text, p_cliente_cp text,
   p_fecha_preferida text, p_hora_preferida text, p_notas text, p_device_id uuid,
-  p_metodo_pago text default 'whatsapp'
+  p_metodo_pago text default 'whatsapp', p_instrucciones_entrega text default null
 )
 returns uuid
 language plpgsql security definer set search_path = public
@@ -640,12 +648,13 @@ begin
     cliente_id, items, total_productos, peso_total, importe_estimado, metodo_entrega,
     cliente_nombre, cliente_negocio, cliente_telefono, cliente_email,
     cliente_direccion, cliente_ciudad, cliente_cp, fecha_preferida, hora_preferida, notas, device_id,
-    metodo_pago, estado_pago
+    metodo_pago, estado_pago, instrucciones_entrega
   ) values (
     v_cliente_id, p_items, p_total_productos, p_peso_total, p_importe_estimado, p_metodo_entrega,
     p_cliente_nombre, p_cliente_negocio, p_cliente_telefono, p_cliente_email,
     p_cliente_direccion, p_cliente_ciudad, p_cliente_cp, p_fecha_preferida, p_hora_preferida, p_notas, p_device_id,
-    p_metodo_pago, case when p_metodo_pago in ('stripe', 'bizum') then 'pendiente' else 'no_aplica' end
+    p_metodo_pago, case when p_metodo_pago in ('stripe', 'bizum') then 'pendiente' else 'no_aplica' end,
+    nullif(trim(p_instrucciones_entrega), '')
   ) returning id into v_id;
 
   return v_id;

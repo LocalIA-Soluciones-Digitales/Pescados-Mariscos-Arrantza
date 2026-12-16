@@ -17,6 +17,7 @@ function pedido(overrides: Partial<Pedido>): Pedido {
     cliente_direccion: null,
     cliente_ciudad: null,
     cliente_cp: null,
+    instrucciones_entrega: null,
     fecha_preferida: null,
     hora_preferida: null,
     notas: null,

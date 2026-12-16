@@ -31,6 +31,7 @@ export interface Pedido {
   cliente_direccion: string | null;
   cliente_ciudad: string | null;
   cliente_cp: string | null;
+  instrucciones_entrega: string | null;
   fecha_preferida: string | null;
   hora_preferida: string | null;
   notas: string | null;

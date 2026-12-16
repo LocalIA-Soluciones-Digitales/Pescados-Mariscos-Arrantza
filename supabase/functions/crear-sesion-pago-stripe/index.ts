@@ -210,6 +210,7 @@ Deno.serve(async (req: Request) => {
       p_notas: customer.notes || null,
       p_device_id: deviceId || null,
       p_metodo_pago: 'stripe',
+      p_instrucciones_entrega: (customer.deliveryMethod === 'home' && customer.deliveryInstructions?.trim()) || null,
     }),
   });
   if (!crearPedidoRes.ok) {

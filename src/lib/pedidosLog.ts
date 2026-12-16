@@ -15,6 +15,7 @@ export interface NewPedidoInput {
   clienteDireccion: string;
   clienteCiudad: string;
   clienteCp: string;
+  instruccionesEntrega: string;
   fechaPreferida: string;
   horaPreferida: string;
   notas: string;
@@ -45,6 +46,7 @@ export async function logPedido(input: NewPedidoInput): Promise<void> {
       p_notas: input.notas || null,
       p_device_id: input.deviceId,
       p_metodo_pago: input.metodoPago ?? 'whatsapp',
+      p_instrucciones_entrega: input.instruccionesEntrega.trim() || null,
     });
   } catch {
     // El registro de pedidos nunca debe bloquear el envío por WhatsApp.

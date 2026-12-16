@@ -12,6 +12,11 @@ const PREPARACION_LABELS: Record<string, string> = {
   other: 'Otro (ver nota)',
 };
 
+/** "Entero", "Limpio"…; vacío solo si el pedido no trae preparación. */
+export function etiquetaPreparacion(preparacion?: string): string {
+  return preparacion ? (PREPARACION_LABELS[preparacion] ?? preparacion) : '';
+}
+
 /** Texto " (Limpio)" para añadir tras el nombre; vacío si es entero o no hay preparación. */
 export function sufijoPreparacion(preparacion?: string): string {
   if (!preparacion || preparacion === 'whole') return '';
