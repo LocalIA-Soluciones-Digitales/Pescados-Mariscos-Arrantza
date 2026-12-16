@@ -100,3 +100,31 @@ describe('listado real del 31-10 contra Compras', () => {
     expect(c.estan).toBe(2);
   });
 });
+
+describe('Capotinas: el sábado manda factura y no albarán (listado real del 07-11)', () => {
+  const recibos = [
+    { proveedor: 'ARRAIZA GUTIERREZ, S.L.', fecha: '2026-11-03', factura: '023430', importe: 281.62 },
+    { proveedor: 'LAS CAPOTINAS, S.A.', fecha: '2026-11-07', factura: '008225', importe: 3689.38 },
+  ];
+  const albaranes = [
+    { ...compra('Arraiza Gutiérrez, S.L.', '2026-11-03', '23430', 281.62), tipo: 'factura' },
+    { ...compra('Las Capotinas, S.A.', '2026-11-03', '29952', 1011.84), tipo: 'albaran' },
+    { ...compra('Las Capotinas, S.A.', '2026-11-04', '30112', 846.7), tipo: 'albaran' },
+    { ...compra('Las Capotinas, S.A.', '2026-11-06', '30450', 939.13), tipo: 'albaran' },
+  ];
+  // Guardada solo por la diferencia con los albaranes de la semana.
+  const resto = { ...compra('Las Capotinas, S.A.', '2026-11-07', 'G 8225', 891.71), tipo: 'factura' };
+
+  it('suma la diferencia de la factura a los albaranes de la semana y cuadra', () => {
+    expect(contrastarListado(recibos, [...albaranes, resto])).toMatchObject({ estan: 2, faltan: [], distintos: [], sobran: [] });
+  });
+
+  it('sin esa factura, o con la de otra semana, sigue avisando de la diferencia', () => {
+    const otra = { ...compra('Las Capotinas, S.A.', '2026-11-14', 'G 8417', 1283.77), tipo: 'factura' };
+    for (const compras of [albaranes, [...albaranes, otra]]) {
+      const c = contrastarListado(recibos, compras);
+      expect(c.estan).toBe(1);
+      expect(c.distintos).toEqual([{ recibo: recibos[1], guardado: 2797.67 }]);
+    }
+  });
+});

@@ -27,6 +27,8 @@ const esDelGremio = (c: CompraBasica) => !/^n[oó]mina\b/i.test(c.proveedor ?? '
 const dias = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 // «013337» y «13337», «M10780» y «M-10780» son el mismo nº.
 const claveNumero = (n: string | null) => (n ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^0+/, '');
+// Sin la serie: «G 8225» en la factura de Capotinas, «008225» en el listado.
+const numeroSinSerie = (n: string | null) => (n ?? '').replace(/\D/g, '').replace(/^0+/, '');
 
 export function contrastarListado(recibos: ReciboListado[], compras: CompraBasica[]): ContrasteListado {
   const vivas = compras.filter((c) => c.estado !== 'anulada' && c.proveedor);
@@ -65,18 +67,21 @@ export function contrastarListado(recibos: ReciboListado[], compras: CompraBasic
   // todos los albaranes de la semana, 24-10). Solo albaranes y de la semana
   // del listado: la factura 19818 de Crespo (23-10, del listado anterior) no
   // es la 020196 que falta (31-10).
+  // El género del sábado de Capotinas no trae albarán, solo la factura de la
+  // semana, que se guarda por la diferencia con los albaranes ya metidos
+  // (G 8225, 07-11): esa factura se suma a sus albaranes.
   const desde = recibos.map((x) => x.fecha).sort()[0] ?? '';
   for (const rec of sinCasar) {
     const prov = normalizarCompra(unificarProveedor(rec.proveedor, conocidos));
+    const num = numeroSinSerie(rec.factura);
     const suyos = (margen: number) =>
       vivas.filter(
         (c) =>
           !usadas.has(c) &&
-          c.tipo !== 'factura' &&
-          c.fecha >= desde &&
           normalizarCompra(c.proveedor) === prov &&
-          dias(rec.fecha, c.fecha) >= 0 &&
-          dias(rec.fecha, c.fecha) <= margen,
+          (c.tipo === 'factura'
+            ? !!num && numeroSinSerie(c.numero) === num && Math.abs(dias(rec.fecha, c.fecha)) <= 6
+            : c.fecha >= desde && dias(rec.fecha, c.fecha) >= 0 && dias(rec.fecha, c.fecha) <= margen),
       );
     const sumar = (cs: CompraBasica[]) => Math.round(cs.reduce((t, c) => t + (c.total ?? 0), 0) * 100) / 100;
     const mismoDia = suyos(0);
