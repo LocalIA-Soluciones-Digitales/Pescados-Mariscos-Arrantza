@@ -683,6 +683,43 @@ describe('formatos revisados 18-10', () => {
     expect(a.lineas).toEqual([{ texto: 'VIRREY', kg: 3.8, precio: 15.5, importe: 58.9, estado: 'ok' }]);
     expect(a.total).toBe(65.61);
   });
+
+  it('Arraiza con envases devueltos o cobrados: el total es el del pie, no «Género» ni la base', () => {
+    const factura = (lineas: string[], pie: string, genero: string, envases: string) =>
+      leerAlbaran(
+        cajas([
+          'ARRAIZA GUTIERREZ, S.L.',
+          'CIF:B48077069',
+          'FACTURA',
+          'NUMERO  FECHA  COD_CLI  NIF  PEDIDO  PROVEEDOR  PAG',
+          '25852  28/11/2026  2926  78880797C  1',
+          'Bultos  Detalle Producto  Lote  Talla  Zona  Arte  Marca  Env  Bruto  Neto  Precio  Importe',
+          ...lineas,
+          'SUBTOTAL  DESCUENTOS  BASES  IVA%  CUOTAS  REC%  CUOTA/R  TOTAL',
+          pie,
+          `ENVASES  ENVASES  Ent.  Sal.  Sal  PRECIO  PRECIO  IMPORTE  IMPORTE  Saldo anterior: 2942,21€  Género:  ${genero}`,
+          `Envases:  ${envases}`,
+        ]),
+      );
+    // 25852: 2 cajas devueltas (−30 € + IVA).
+    const devueltos = factura(
+      ['1  FILETE BACALAO G  0590004  27  AR  SV  5,00  5,00  15,30  76,50', '2  PARGO  0583102  P  PACM  2,10  2,10  14,80  31,08'],
+      '77,58  77,58  10,00  7,76  1,40  1,09  86,43 €',
+      '119,85',
+      '-33,42',
+    );
+    expect(devueltos.total).toBe(86.43);
+    expect(devueltos.lineas.map((l) => l.importe)).toEqual([76.5, 31.08]);
+    // 25988: 2 cajas cobradas (+30 € + IVA).
+    const cobrados = factura(
+      ['1  CALAMAR M.  0594316  27  AR  FM*  6  5,40  5,40  9,50  51,30', '1  GALLO 200/300  0594307  27  AR  FM*  6  10,00  10,00  8,60  86,00'],
+      '167,30  167,30  10,00  16,73  1,40  2,34  186,37 €',
+      '152,95',
+      '33,42',
+    );
+    expect(cobrados.total).toBe(186.37);
+    expect(cobrados.lineas.map((l) => l.importe)).toEqual([51.3, 86]);
+  });
 });
 
 describe('gastos fijos: luz, teléfono y autónomos (facturas reales de 07–10/2026)', () => {

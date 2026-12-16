@@ -140,6 +140,18 @@ export function aNumero(s: string): number {
 
 const decimales = (texto: string) => [...texto.matchAll(new RegExp(NUM, 'g'))].map((m) => aNumero(m[0]));
 
+// Pie de Arraiza, Crespo, Arrainko, Txalupa, Triana y Kazaeder (mismo
+// programa): «SUBTOTAL DESCUENTOS BASES IVA% CUOTAS REC% CUOTA/R TOTAL» y
+// debajo los importes. Solo vale si base + IVA + recargo da el total.
+function totalDelPie(texto: string[]): number | null {
+  const i = texto.findIndex((l) => /subtotal\s+descuentos\b.*\btotal\b/i.test(l));
+  if (i < 0) return null;
+  const n = decimales(texto[i + 1] ?? '');
+  if (n.length < 6) return null;
+  const [base, , iva, , recargo, total] = n.slice(-6);
+  return Math.abs(base + iva + recargo - total) <= 0.05 ? total : null;
+}
+
 // Trozo que solo contiene números (y quizá el código de IVA, "r" o "€").
 function esNumerica(texto: string): boolean {
   const t = texto.replace(/\s*(€|eur|-?r-?|%)\s*$/i, '').trim();
@@ -575,6 +587,10 @@ export function leerAlbaran(ocr: OcrCaja[]): AlbaranLeido {
       if (iva != null) r.total = redondear(suma + iva + (numsTras.includes(1.4) ? redondear(suma * 0.014) : 0));
     }
   }
+  // El pie impreso manda: con envases devueltos o cobrados (Arraiza 25852,
+  // 25988 y 26380) la suma de las líneas no es la base, y «Género» no es
+  // lo que se paga.
+  r.total = totalDelPie(texto) ?? r.total;
   if (r.total == null) {
     for (const l of texto) {
       const m = l.match(new RegExp(String.raw`(total|l[ií]quido|a\s+pagar)[^\d-]{0,30}(${NUM})`, 'i'));
