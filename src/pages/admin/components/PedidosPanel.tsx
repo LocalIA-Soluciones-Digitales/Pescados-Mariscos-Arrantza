@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { usePedidos } from '@/hooks/usePedidos';
 import { useCodigosPedido } from '@/hooks/useCodigosPedido';
 import type { Pedido, PedidoEstado, PedidoEstadoPago } from '@/types/pedido';
-import PedidoDetalle from './PedidoDetalle';
+import PedidoDetalle, { CobroPedido } from './PedidoDetalle';
 import DiaNavigator from '@/components/base/DiaNavigator';
 
 const ESTADO_PAGO_LABELS: Record<PedidoEstadoPago, string> = {
@@ -173,7 +173,8 @@ function PedidoCard({
 
   return (
     <div className="bg-background-50 border border-background-200/70 rounded-xl shadow-card hover:shadow-card-hover transition-shadow duration-200 p-3">
-      <div className="flex items-start justify-between gap-2 mb-2">
+      {/* En pantallas anchas: cliente | productos | importe. En estrechas, los productos bajan. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[23rem_minmax(0,1fr)_auto] gap-x-3 xl:gap-x-8 gap-y-2.5 mb-2.5">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${ESTADO_STYLES[pedido.estado]}`}>
@@ -195,31 +196,50 @@ function PedidoCard({
               </span>
             )}
             <span className="text-[10px] text-foreground-400">Pedido: {new Date(pedido.created_at).toLocaleString('es-ES')}</span>
-            {pedido.estado_pago !== 'no_aplica' && (
+            {/* «Pagado» y lo que falta por cobrar ya se leen junto al importe. */}
+            {(pedido.estado_pago === 'fallido' || (pedido.metodo_pago === 'bizum' && pedido.estado_pago === 'pendiente')) && (
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${ESTADO_PAGO_STYLES[pedido.estado_pago]}`}>
                 {ESTADO_PAGO_LABELS[pedido.estado_pago]}
               </span>
             )}
           </div>
-          <p className="text-base font-semibold text-foreground-950 mt-1">
+          <p className="text-sm font-semibold text-foreground-950 mt-1">
             {pedido.cliente_nombre || 'Sin nombre'}
             {pedido.cliente_negocio ? ` · ${pedido.cliente_negocio}` : ''}
           </p>
+          <p className="flex flex-wrap gap-x-4 gap-y-0.5 mt-0.5 text-[13px] text-foreground-600">
+            {pedido.metodo_entrega === 'home' && (
+              <span>
+                <i className="ri-map-pin-line mr-1" aria-hidden="true"></i>
+                {pedido.cliente_direccion || 'Dirección sin indicar'}, {pedido.cliente_cp} {pedido.cliente_ciudad}
+              </span>
+            )}
+            {pedido.cliente_telefono && (
+              <span className="tabular-nums">
+                <i className="ri-phone-line mr-1" aria-hidden="true"></i>
+                {pedido.cliente_telefono}
+              </span>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="inline-flex items-center gap-1 rounded text-xs text-foreground-500 hover:text-foreground-950 mt-1"
+          >
+            {pedido.total_productos} producto{pedido.total_productos === 1 ? '' : 's'} · {pedido.peso_total} kg
+            <i className={`ri-arrow-down-s-line text-base leading-none transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+          </button>
         </div>
-        <p className="text-sm font-semibold text-foreground-950 flex-shrink-0">{formatPrecio(pedido.importe_estimado)}</p>
+        <div className="xl:order-last">
+          <CobroPedido pedido={pedido} />
+        </div>
+        {expanded && (
+          <div className="col-span-2 xl:col-span-1 min-w-0">
+            <PedidoDetalle pedido={pedido} codigoDe={codigoDe} />
+          </div>
+        )}
       </div>
-
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        className="inline-flex items-center gap-1 rounded text-xs text-foreground-500 hover:text-foreground-950 mb-2"
-      >
-        {pedido.total_productos} producto{pedido.total_productos === 1 ? '' : 's'} · {pedido.peso_total} kg
-        <i className={`ri-arrow-down-s-line text-base leading-none transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true"></i>
-      </button>
-
-      {expanded && <PedidoDetalle pedido={pedido} codigoDe={codigoDe} />}
 
       <div className="flex items-center gap-1.5 flex-wrap">
         {telefono && (
