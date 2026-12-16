@@ -29,7 +29,7 @@ export default function InfoHint({ items, className = '', align = 'left', size =
   const [placement, setPlacement] = useState<'bottom' | 'top'>('bottom');
   const containerRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Pequeño margen al salir, para poder cruzar del icono al popup sin que se cierre.
   const hoverOpen = () => {

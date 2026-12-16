@@ -5,7 +5,8 @@ import { buildFunnel, buildProducts, buildSessions, countLabels, inRange, wilson
 import { buildPedidosStats, buildProductoPedidoBreakdown } from '@/lib/pedidosAnalytics';
 import { useProductos } from '@/hooks/useProductos';
 import { pickLang } from '@/types/producto';
-import { CHART, Card, DataTable, Kpi, Meter, Segmented, fmtInt, fmtPct } from './ui';
+import { Card, DataTable, Kpi, Meter, Segmented } from './ui';
+import { CHART, fmtInt, fmtPct } from './uiHelpers';
 import { CATEGORY_LABELS } from './labels';
 
 type ProductSort = 'views' | 'adds' | 'rate';

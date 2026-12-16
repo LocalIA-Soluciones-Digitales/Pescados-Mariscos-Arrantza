@@ -18,7 +18,8 @@ import {
 } from '@/lib/devAnalytics';
 import { buildComparison } from '@/lib/reportAnalytics';
 import { useSetting } from '@/hooks/useSetting';
-import { CHART, Card, DataTable, Delta, Kpi, Meter, Segmented, fmtDuration, fmtInt, fmtPct, fmtShortDate } from './ui';
+import { Card, DataTable, Delta, Kpi, Meter, Segmented } from './ui';
+import { CHART, fmtDuration, fmtInt, fmtPct, fmtShortDate } from './uiHelpers';
 import { DEVICE_LABELS, SOURCE_COLORS, SOURCE_LABELS, WEEKDAYS_SHORT, pageLabel } from './labels';
 import type { DeviceType, SourceCategory } from '@/lib/visitLog';
 

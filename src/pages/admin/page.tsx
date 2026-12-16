@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import AdminLogin from './components/AdminLogin';
 import AdminDashboard from './components/AdminDashboard';
-import DeveloperDashboard, { TABS as TABS_DESARROLLO } from './components/DeveloperDashboard';
+import DeveloperDashboard from './components/DeveloperDashboard';
+import { TABS as TABS_DESARROLLO } from './components/dev/tabs';
 
 export default function Admin() {
   const { session, loading, error, signIn, signOut, resetPassword, isDeveloper } = useAdminAuth();

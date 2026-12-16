@@ -5,22 +5,12 @@ import TrafficPanel from './dev/TrafficPanel';
 import FunnelPanel from './dev/FunnelPanel';
 import ErrorsPanel from './dev/ErrorsPanel';
 import SystemPanel from './dev/SystemPanel';
-import { Empty, Loading, RANGE_OPTIONS, Segmented, Toolbar, fmtAgo, fmtInt } from './dev/ui';
+import { Empty, Loading, Segmented, Toolbar } from './dev/ui';
+import { RANGE_OPTIONS, fmtAgo, fmtInt } from './dev/uiHelpers';
+import { TABS, type Tab } from './dev/tabs';
 import { useVisits } from '@/hooks/useVisits';
 import { usePedidos } from '@/hooks/usePedidos';
 import { isPublicEvent, resolveRange, type RangeKey } from '@/lib/devAnalytics';
-
-export type Tab = 'informes' | 'embudo' | 'errores' | 'sistema' | 'resumen';
-
-// 'informes' mantiene su valor (antes era la única pestaña de tráfico) para
-// que los enlaces ?tab=informes guardados sigan funcionando.
-export const TABS: { value: Tab; label: string; icon: string }[] = [
-  { value: 'informes', label: 'Tráfico', icon: 'ri-line-chart-line' },
-  { value: 'embudo', label: 'Embudo', icon: 'ri-filter-3-line' },
-  { value: 'errores', label: 'Errores', icon: 'ri-bug-line' },
-  { value: 'sistema', label: 'Sistema', icon: 'ri-server-line' },
-  { value: 'resumen', label: 'Resumen', icon: 'ri-file-text-line' },
-];
 
 const TITLES: Record<Tab, string> = {
   informes: 'Tráfico web',

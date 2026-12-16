@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabaseClient';
 import type { VisitEntry } from '@/lib/visitLog';
 import { buildDataQuality, buildSessions, isPublicEvent } from '@/lib/devAnalytics';
 import { tiendaCerradaHoy } from '@/lib/tiendaCerrada';
-import { Card, DataTable, StatusDot, fmtAgo, fmtInt } from './ui';
+import { Card, DataTable, StatusDot } from './ui';
+import { fmtAgo, fmtInt } from './uiHelpers';
 import { EVENT_LABELS } from './labels';
 
 // Mismo umbral que useBasculaSyncEstado: dos vueltas del cron de 5 min.

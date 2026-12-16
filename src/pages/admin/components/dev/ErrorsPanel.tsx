@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useErrorLogs } from '@/hooks/useErrorLogs';
 import { DAY_MS, browserOf, dayKey, groupErrors, inRange, type DateRange, type ErrorGroup } from '@/lib/devAnalytics';
-import { CHART, Card, Empty, Kpi, Segmented, Sparkline, fmtAgo, fmtInt, fmtShortDate } from './ui';
+import { Card, Empty, Kpi, Segmented, Sparkline } from './ui';
+import { CHART, fmtAgo, fmtInt, fmtShortDate } from './uiHelpers';
 import { ERROR_SOURCE_LABELS } from './labels';
 
 const SOURCE_COLORS: Record<string, string> = {
