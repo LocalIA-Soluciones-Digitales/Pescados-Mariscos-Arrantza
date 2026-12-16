@@ -5,6 +5,12 @@ interface CrearSesionPagoResult {
   url: string;
 }
 
+// Stripe sigue en modo de prueba: el carrito enseña el pago online como
+// "Próximamente". Poner a true solo cuando STRIPE_SECRET_KEY (sk_live_) y
+// STRIPE_WEBHOOK_SECRET de producción estén puestos en Supabase, y revisar
+// entonces los textos de faq.a3 y legal.condiciones (s2 y s4).
+export const PAGO_ONLINE_DISPONIBLE: boolean = false;
+
 // Pide a la Edge Function crear-sesion-pago-stripe que registre el pedido
 // (como en logPedido) y devuelva la URL de Stripe Checkout a la que redirigir
 // al cliente. A diferencia de logPedido, aquí un fallo sí debe interrumpir el

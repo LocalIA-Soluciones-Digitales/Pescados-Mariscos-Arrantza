@@ -87,7 +87,13 @@ Deno.serve(async (req: Request) => {
     return new Response('Firma inválida', { status: 401 });
   }
 
-  const event = JSON.parse(rawBody) as { type: string; data: { object: StripeCheckoutSession } };
+  const event = JSON.parse(rawBody) as { type: string; livemode: boolean; data: { object: StripeCheckoutSession } };
+
+  // Los eventos del modo de prueba no mueven dinero: nunca marcan un pedido
+  // como pagado. Se responde 200 para que Stripe no los reintente.
+  if (event.livemode !== true) {
+    return new Response('Evento de prueba ignorado', { status: 200 });
+  }
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;

@@ -13,7 +13,7 @@ import { isTurnstileEnabled } from '@/config/turnstile';
 import { logConversion } from '@/lib/visitLog';
 import { logPedido } from '@/lib/pedidosLog';
 import { getDeviceId } from '@/lib/deviceId';
-import { crearSesionPagoStripe } from '@/lib/pagoStripe';
+import { PAGO_ONLINE_DISPONIBLE, crearSesionPagoStripe } from '@/lib/pagoStripe';
 import { admitePiezas, esPorUnidad, formatCantidad, formatNumKg, formatPiezas, kgPorPieza, pasoCantidad } from '@/lib/unidadVenta';
 
 /* ------------------------------------------------------------------ */
@@ -1767,12 +1767,15 @@ export default function CartDrawer({
                       {/* Pay online */}
                       <button
                         type="button"
+                        disabled={!PAGO_ONLINE_DISPONIBLE}
                         aria-pressed={paymentChoice === 'online'}
                         onClick={() => { setPaymentChoice('online'); if (validationErrors.paymentMethod) setValidationErrors(prev => { const next = { ...prev }; delete next.paymentMethod; return next; }); }}
-                        className={`relative flex flex-col items-center text-center p-4 rounded-xl border-2 cursor-pointer h-full transition-all duration-300 ${
-                          paymentChoice === 'online'
-                            ? 'border-primary-500 bg-primary-50/50'
-                            : 'border-background-200/70 bg-background-50 hover:border-background-300/80 hover:bg-background-100/50'
+                        className={`relative flex flex-col items-center text-center p-4 rounded-xl border-2 h-full transition-all duration-300 ${
+                          !PAGO_ONLINE_DISPONIBLE
+                            ? 'border-dashed border-background-200/70 bg-background-100/50 cursor-not-allowed'
+                            : paymentChoice === 'online'
+                              ? 'border-primary-500 bg-primary-50/50 cursor-pointer'
+                              : 'border-background-200/70 bg-background-50 hover:border-background-300/80 hover:bg-background-100/50 cursor-pointer'
                         }`}
                       >
                         {paymentChoice === 'online' && (
@@ -1788,10 +1791,10 @@ export default function CartDrawer({
                           <i className="ri-secure-payment-line"></i>
                         </span>
                         <span className="text-sm font-semibold text-foreground-950 mb-2 whitespace-nowrap">
-                          {t('cart.payment_online')}
+                          {t(PAGO_ONLINE_DISPONIBLE ? 'cart.payment_online' : 'cart.payment_online_soon')}
                         </span>
                         <span className="text-[11px] text-foreground-400 leading-relaxed whitespace-normal max-w-[160px]">
-                          {t('cart.payment_online_desc')}
+                          {t(PAGO_ONLINE_DISPONIBLE ? 'cart.payment_online_desc' : 'cart.payment_online_soon_desc')}
                         </span>
                       </button>
                     </div>
@@ -1880,7 +1883,7 @@ export default function CartDrawer({
               )}
 
               {/* Online chosen: card / Bizum sub-choice, side by side */}
-              {paymentChoice === 'online' && (
+              {PAGO_ONLINE_DISPONIBLE && paymentChoice === 'online' && (
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"

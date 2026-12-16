@@ -120,6 +120,11 @@ Deno.serve(async (req: Request) => {
   if (!STRIPE_SECRET_KEY) {
     return jsonResponse({ error: 'Pago con tarjeta no configurado' }, corsHeaders, 503);
   }
+  // Con una clave de prueba (sk_test_) Stripe da el pago por bueno sin cobrar
+  // nada: un cliente real acabaría con un pedido "pagado" que nadie ha pagado.
+  if (!/^(sk|rk)_live_/.test(STRIPE_SECRET_KEY)) {
+    return jsonResponse({ error: 'El pago online todavía no está disponible' }, corsHeaders, 503);
+  }
 
   let body: RequestBody;
   try {
