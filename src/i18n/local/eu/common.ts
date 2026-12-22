@@ -1171,7 +1171,7 @@ const common = {
   "recipes.cook_with_more": "Gehitu beste bat…",
   "recipes.no_match": "Ez dugu dendan aurkitu. Saiatu beste izen batekin.",
   "recipes.remove": "Kendu",
-  "recipes.ideas_for": "Prestatzeko moduak",
+  "recipes.ideas_for": "Nola prestatu",
   "recipes.ask_for": "Eskatu",
   "recipes.full_recipe": "Errezeta osoa",
   "recipes.add_one": "Gehitu saskira",
@@ -1203,7 +1203,9 @@ const common = {
   "recipes.generic_hint": "Aukeratu arraina beheko argazkietan edo idatzi bere izena: legatza, txirlak…",
   "recipes.less_serving": "Errazio bat gutxiago",
   "recipes.more_serving": "Errazio bat gehiago",
-  "recipes.adapted_to": "Egokitua: {{nombre}}",
+  "recipes.adapted_to": "Gure «{{receta}}» da, honekin eginda: {{nombre}}",
+  "recipes.house_title": "Etxeko errezetak",
+  "recipes.house_first_with": "lehenik, {{lista}} dutenak",
 };
 
 export default common;

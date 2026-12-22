@@ -303,6 +303,7 @@ function RecetaDetalle({
   porNombre,
   casa,
   adaptadaA,
+  adaptadaDe,
   onClose,
 }: {
   receta: Receta;
@@ -310,6 +311,8 @@ function RecetaDetalle({
   casa: string[];
   /** Receta de la casa abierta desde otro pescado («Al horno» de la corvina). */
   adaptadaA?: Producto | null;
+  /** Título de la receta de la casa de la que sale («Lubina a la sal»). */
+  adaptadaDe?: string;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -388,7 +391,7 @@ function RecetaDetalle({
           {adaptadaA && (
             <p className="mb-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary-50 text-xs font-medium text-secondary-800">
               <i className="ri-swap-line" aria-hidden="true"></i>
-              {t('recipes.adapted_to', { nombre: pickLang(adaptadaA, 'nombre', i18n.language) })}
+              {t('recipes.adapted_to', { receta: adaptadaDe ?? '', nombre: pickLang(adaptadaA, 'nombre', i18n.language) })}
             </p>
           )}
           <p className="text-sm md:text-base text-foreground-500 leading-relaxed mb-4 max-w-2xl">{receta.resumen}</p>
@@ -620,6 +623,13 @@ function CompraRecetaBoton({
  *  («Besugo al horno» hecha con corvina): mismo peso si los dos se venden al
  *  kilo; si no, una pieza por persona (o una sola si la pieza es cara). */
 function adaptarReceta(r: Receta, p: Producto, porNombre: Map<string, Producto>): Receta {
+  // El título, con tu pescado y la técnica que la enlaza («Besugo a la sal»).
+  const fam = familiaDe(p.nombre_es);
+  const tec = fam ? tecnicasPara(fam, p.nombre_es).find((x) => x.receta === r.id) : undefined;
+  const minus = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+  const titulos = tec
+    ? { titulo: `${p.nombre_es} ${minus(tec.nombre)}`, titulo_eu: `${pickLang(p, 'nombre', 'eu')}, ${minus(tec.nombre_eu)}` }
+    : {};
   const i = r.pescaderia.findIndex((x) => x.principal);
   if (i < 0) return r;
   const ing = r.pescaderia[i];
@@ -632,7 +642,7 @@ function adaptarReceta(r: Receta, p: Producto, porNombre: Map<string, Producto>)
   const pescaderia = r.pescaderia.map((x, n) =>
     n === i ? { ...x, texto: p.nombre_es, alternativas: [{ nombre: p.nombre_es, cantidad }] } : x,
   );
-  return { ...r, pescaderia };
+  return { ...r, ...titulos, pescaderia };
 }
 
 /* ------------------------------------------------------------------ */
@@ -661,27 +671,18 @@ export default function RecetasPage() {
     [recetas, porNombre],
   );
 
-  // Con lo elegido en «¿Qué pescado tienes?»: cuántos de los elegidos usa
-  // cada receta (directo, por sus ingredientes, 10) y si alguna técnica que
-  // vale para ese producto la recomienda (indirecto: corvina → besugo al horno, 1).
+  // Con pescado elegido, las recetas de la casa que lo llevan van primero
+  // (no filtran: las formas de cocinar ese pescado ya salen arriba, en
+  // «Cómo cocinarlo», y abajo queda el recetario entero).
+  const elegidos = useMemo(() => productos.filter((p) => seleccion.includes(p.id)), [productos, seleccion]);
   const porPescado = useMemo(() => {
-    const elegidos = productos.filter((p) => seleccion.includes(p.id));
-    const recomendadas = elegidos.map((p) => {
-      const fam = familiaDe(p.nombre_es);
-      return new Set(fam ? tecnicasPara(fam, p.nombre_es).map((tec) => tec.receta) : []);
-    });
     const mapa = new Map<string, number>();
     for (const rr of resueltas) {
       const nombres = new Set(rr.receta.pescaderia.flatMap((i) => i.alternativas.map((a) => normalizeSearch(a.nombre))));
-      let puntos = 0;
-      elegidos.forEach((p, i) => {
-        if (nombres.has(normalizeSearch(p.nombre_es))) puntos += 10;
-        else if (recomendadas[i].has(rr.receta.id)) puntos += 1;
-      });
-      mapa.set(rr.receta.id, puntos);
+      mapa.set(rr.receta.id, elegidos.filter((p) => nombres.has(normalizeSearch(p.nombre_es))).length * 10);
     }
     return mapa;
-  }, [productos, seleccion, resueltas]);
+  }, [elegidos, resueltas]);
 
   // Para ordenar: lo de casa suma menos que el pescado, pero lo más aprovechado, antes.
   const afinidad = useMemo(() => {
@@ -704,9 +705,7 @@ export default function RecetasPage() {
       if (soloHoy && !rr.disponibleHoy) return false;
       if (rapidas && r.minutos > 30) return false;
       if (etiquetas.some((e) => !r.etiquetas?.includes(e))) return false;
-      // Con pescado elegido, solo recetas con ese pescado (no basta con el ajo);
-      // con solo cosas de casa, las que usan alguna.
-      if (seleccion.length > 0 && !porPescado.get(r.id)) return false;
+      // Lo de casa sí filtra (las que usan alguna); el pescado elegido solo ordena.
       if (casa.length > casaSinUso.length && !afinidad.get(r.id)) return false;
       if (variantes.length) {
         const texto = normalizeSearch(
@@ -716,7 +715,7 @@ export default function RecetasPage() {
       }
       return true;
     }).sort((a, b) => (afinidad.get(b.receta.id) ?? 0) - (afinidad.get(a.receta.id) ?? 0));
-  }, [resueltas, ocasion, soloHoy, rapidas, etiquetas, seleccion, casa, casaSinUso, afinidad, porPescado, busqueda]);
+  }, [resueltas, ocasion, soloHoy, rapidas, etiquetas, casa, casaSinUso, afinidad, busqueda]);
 
   const hayFiltros = ocasion !== 'todas' || soloHoy || rapidas || etiquetas.length > 0 || seleccion.length > 0 || casa.length > 0 || busqueda.trim() !== '';
   const destacada = !hayFiltros ? filtradas.find((rr) => rr.disponibleHoy) ?? null : null;
@@ -932,8 +931,16 @@ export default function RecetasPage() {
                     <RecetaDestacada rr={destacada} onOpen={() => abrir(destacada.receta.id)} />
                   </div>
                 )}
-                <div className="flex items-baseline justify-between mb-5">
-                  <p className="text-xs text-foreground-400">{t('recipes.results', { count: filtradas.length })}</p>
+                <div className="flex items-end justify-between gap-4 mb-5">
+                  <div>
+                    <h2 className="text-xl md:text-2xl font-heading font-semibold text-foreground-950">{t('recipes.house_title')}</h2>
+                    <p className="text-xs text-foreground-400 mt-1">
+                      {t('recipes.results', { count: filtradas.length })}
+                      {elegidos.length > 0 && filtradas.some((rr) => porPescado.get(rr.receta.id)) && (
+                        <> · {t('recipes.house_first_with', { lista: elegidos.map((p) => pickLang(p, 'nombre', i18n.language)).join(', ') })}</>
+                      )}
+                    </p>
+                  </div>
                   {hayFiltros && (
                     <button type="button" onClick={limpiar} className="text-xs font-medium text-foreground-600 hover:text-foreground-950 cursor-pointer">
                       <i className="ri-close-line mr-0.5" aria-hidden="true"></i>
@@ -969,7 +976,10 @@ export default function RecetasPage() {
       <Footer />
 
       {abierta && (
-        <RecetaDetalle key={`${abierta.id}-${idCon ?? ''}`} receta={abierta} porNombre={porNombre} casa={casa} adaptadaA={adaptadaA} onClose={cerrar} />
+        <RecetaDetalle key={`${abierta.id}-${idCon ?? ''}`} receta={abierta} porNombre={porNombre} casa={casa} adaptadaA={adaptadaA}
+          adaptadaDe={adaptadaA ? tituloReceta(recetas.find((r) => r.id === idAbierta) ?? abierta, i18n.language) : undefined}
+          onClose={cerrar}
+        />
       )}
     </>
   );

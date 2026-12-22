@@ -1170,7 +1170,7 @@ const common = {
   "recipes.cook_with_more": "Añade otro…",
   "recipes.no_match": "No lo encontramos en la tienda. Prueba con otro nombre.",
   "recipes.remove": "Quitar",
-  "recipes.ideas_for": "Formas de prepararlo",
+  "recipes.ideas_for": "Cómo cocinarlo",
   "recipes.ask_for": "Pídelo",
   "recipes.full_recipe": "Receta completa",
   "recipes.add_one": "Añadir a la cesta",
@@ -1202,7 +1202,9 @@ const common = {
   "recipes.generic_hint": "Elige el pescado en las fotos de abajo o escribe su nombre: merluza, almejas…",
   "recipes.less_serving": "Una ración menos",
   "recipes.more_serving": "Una ración más",
-  "recipes.adapted_to": "Adaptada para tu {{nombre}}",
+  "recipes.adapted_to": "Es nuestra «{{receta}}», hecha con {{nombre}}",
+  "recipes.house_title": "Recetas de la casa",
+  "recipes.house_first_with": "primero, las que llevan {{lista}}",
 };
 
 export default common;

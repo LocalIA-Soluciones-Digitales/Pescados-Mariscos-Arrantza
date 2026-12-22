@@ -39,6 +39,16 @@ const PRODUCTOS_RECETA = new Map(
   RECETAS.map((r) => [r.id, new Set(r.pescaderia.flatMap((i) => i.alternativas.map((a) => normalizeSearch(a.nombre))))]),
 );
 
+/** Familia del pescado principal de cada receta de la casa: solo se adapta a
+ *  otro pescado de la misma familia (besugo por lubina, sí; navajas por
+ *  merluza, no: la idea «con merluza en salsa verde» abre la receta tal cual). */
+const FAMILIA_RECETA = new Map(
+  RECETAS.map((r) => {
+    const base = r.pescaderia.find((i) => i.principal)?.alternativas[0]?.nombre;
+    return [r.id, base ? familiaDe(base)?.id : undefined];
+  }),
+);
+
 /** Cabezas y espinas: valen para caldo, se enseñan al final del grupo. */
 function soloCaldo(p: Producto): boolean {
   return /\b(cabeza|espinas?)\b/i.test(p.nombre_es);
@@ -397,7 +407,10 @@ export default function CocinaCon({
                         fotoEsProducto={!((tec.receta && FOTO_RECETA.get(tec.receta)) || fotoTecnica(fam.id, tec.id))}
                         onAbrir={() =>
                           tec.receta
-                            ? onAbrirReceta(tec.receta, PRODUCTOS_RECETA.get(tec.receta)?.has(normalizeSearch(p.nombre_es)) ? undefined : p.id)
+                            ? onAbrirReceta(
+                                tec.receta,
+                                PRODUCTOS_RECETA.get(tec.receta)?.has(normalizeSearch(p.nombre_es)) || FAMILIA_RECETA.get(tec.receta) !== fam.id ? undefined : p.id,
+                              )
                             : onAbrirReceta(idTecnica(fam.id, tec.id, p.id))
                         }
                       />
