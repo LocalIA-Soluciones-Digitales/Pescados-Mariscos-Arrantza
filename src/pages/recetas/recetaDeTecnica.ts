@@ -56,7 +56,29 @@ const PREP_EU: Record<Preparacion, string> = {
 
 /** Técnicas que ya tienen foto de plato en public/recetas/tecnicas/<familia>-<técnica>.jpg.
  *  Al añadir una foto nueva, se apunta aquí su clave «familia/técnica». */
-const FOTOS_TECNICA = new Set<string>([]);
+const FOTOS_TECNICA = new Set<string>([
+  'listo/tosta',
+  'kokotxa/rebozadas',
+  'cocido/frio',
+  'crustaceo/cocer',
+  'bivalvo/plancha',
+  'concha/plancha',
+  'cefalopodo/plancha',
+  'cefalopodo/rabas',
+  'azul-grande/plancha',
+  'azul-grande/encebollado',
+  'azul-grande/horno',
+  'azul/vinagre',
+  'azul/horno',
+  'rape/marinera',
+  'rape/brocheta',
+  'merluza/romana',
+  'merluza/bilbaina',
+  'plano/meuniere',
+  'plano/plancha',
+  'blanco-entero/espalda',
+  'blanco-entero/papillote',
+]);
 
 export function fotoTecnica(familia: string, tecnica: string): string | undefined {
   return FOTOS_TECNICA.has(`${familia}/${tecnica}`) ? `/recetas/tecnicas/${familia}-${tecnica}.jpg` : undefined;
