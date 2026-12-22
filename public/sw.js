@@ -3,7 +3,7 @@
 // intenta la red primero y solo cae a caché si no hay conexión — nunca sirve
 // contenido cacheado habiendo red, para no mostrar precios/stock
 // desactualizados en la pescadería ni en el catálogo público.
-const CACHE = 'arrantza-shell-v1';
+const CACHE = 'arrantza-shell-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -27,8 +27,12 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        // Solo se guardan respuestas correctas: un 404 o un error guardado
+        // se serviría después sin conexión como si fuera la página buena.
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
         return response;
       })
       .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/'))),
