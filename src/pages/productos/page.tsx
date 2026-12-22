@@ -1444,7 +1444,8 @@ export function CatalogoTienda({
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('todos');
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // ?cesta=1 (desde Recetas) llega con la cesta abierta.
+  const [drawerOpen, setDrawerOpen] = useState(() => searchParams.get('cesta') === '1');
 
   // Deep link from other pages (e.g. home carousel) — land directly on the
   // product's card in the catalog, without applying any name filter.
@@ -1460,10 +1461,11 @@ export function CatalogoTienda({
   );
 
   useEffect(() => {
-    if (searchParams.has('producto') || searchParams.has('pago')) {
+    if (searchParams.has('producto') || searchParams.has('pago') || searchParams.has('cesta')) {
       setSearchParams((prev) => {
         prev.delete('producto');
         prev.delete('pago');
+        prev.delete('cesta');
         return prev;
       }, { replace: true });
     }

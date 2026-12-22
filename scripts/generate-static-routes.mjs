@@ -271,6 +271,23 @@ async function main() {
       ],
     },
     {
+      path: '/recetas',
+      dir: 'recetas',
+      title: 'Recetas de Pescado y Marisco | Arrantza Erandio',
+      description:
+        'Recetas de pescado y marisco con el género del día: merluza en salsa verde, marmitako, txipirones en su tinta y más. Elige lo que tienes o lo que te apetece y añade a la cesta lo que necesitas.',
+      lastmod: '2026-12-22',
+      schemas: [
+        localBusiness(),
+        organization(),
+        website(),
+        breadcrumbList([
+          { name: 'Inicio', path: '/' },
+          { name: 'Recetas', path: '/recetas' },
+        ]),
+      ],
+    },
+    {
       path: '/reservas',
       dir: 'reservas',
       title: 'Reservas para Navidad y Fechas Especiales | Arrantza Erandio',

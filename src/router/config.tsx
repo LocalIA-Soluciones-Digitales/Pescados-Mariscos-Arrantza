@@ -35,6 +35,7 @@ function lazyPage(importar: () => Promise<{ default: ComponentType }>) {
 }
 
 const Productos = lazyPage(() => import("../pages/productos/page"));
+const Recetas = lazyPage(() => import("../pages/recetas/page"));
 const Reservas = lazyPage(() => import("../pages/reservas/page"));
 const Hosteleria = lazyPage(() => import("../pages/hosteleria/page"));
 const Admin = lazyPage(() => import("../pages/admin/page"));
@@ -53,6 +54,10 @@ const routes: RouteObject[] = [
   {
     path: "/productos",
     element: <Productos />,
+  },
+  {
+    path: "/recetas",
+    element: <Recetas />,
   },
   {
     path: "/reservas",
