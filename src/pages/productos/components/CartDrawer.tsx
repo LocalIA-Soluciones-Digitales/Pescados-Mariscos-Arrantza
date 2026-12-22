@@ -14,7 +14,7 @@ import { logConversion } from '@/lib/visitLog';
 import { logPedido } from '@/lib/pedidosLog';
 import { getDeviceId } from '@/lib/deviceId';
 import { PAGO_ONLINE_DISPONIBLE, crearSesionPagoStripe } from '@/lib/pagoStripe';
-import { calcularEnvio, costeEnvio, ENVIO_PEDIDO_MINIMO } from '@/lib/envio';
+import { calcularEnvio, costeEnvio, normalizarCp, ENVIO_PEDIDO_MINIMO } from '@/lib/envio';
 import { admitePiezas, esPorUnidad, formatCantidad, formatNumKg, formatPiezas, kgPorPieza, pasoCantidad } from '@/lib/unidadVenta';
 
 /* ------------------------------------------------------------------ */
@@ -75,11 +75,13 @@ function generateWhatsAppMessage(params: {
   totalWeight: number;
   subTotalAmount: number;
   deliveryCost: number;
+  /** «Leioa, 5 km»: para que el pescadero vea de dónde sale el envío. */
+  deliveryDetail?: string;
   getProductName: (productId: string) => string;
   getPreparationLabel: (prep: string) => string;
   productMap: Map<string, Producto>;
 }): string {
-  const { customer, items, totalProducts, totalWeight, subTotalAmount, deliveryCost, getProductName, getPreparationLabel, productMap } = params;
+  const { customer, items, totalProducts, totalWeight, subTotalAmount, deliveryCost, deliveryDetail, getProductName, getPreparationLabel, productMap } = params;
   const sep = '━━━━━━━━━━━━━━━━━━━━━━';
   const isHomeDelivery = customer.deliveryMethod === 'home';
   const finalTotal = subTotalAmount + deliveryCost;
@@ -127,7 +129,7 @@ function generateWhatsAppMessage(params: {
     lines.push('');
     lines.push('📍 Dirección de Entrega');
     lines.push(customer.address);
-    lines.push(`${customer.city} ${customer.postalCode}`);
+    lines.push(`${customer.city} ${normalizarCp(customer.postalCode) || customer.postalCode}`);
     if (customer.deliveryInstructions && customer.deliveryInstructions.trim()) {
       lines.push('');
       lines.push('📌 Instrucciones de Entrega');
@@ -195,7 +197,7 @@ function generateWhatsAppMessage(params: {
 
   if (isHomeDelivery) {
     lines.push('');
-    lines.push(`Coste de Envío: ${deliveryCost > 0 ? formatPrice(deliveryCost) : 'Gratis'}`);
+    lines.push(`Coste de Envío${deliveryDetail ? ` (${deliveryDetail})` : ''}: ${deliveryCost > 0 ? formatPrice(deliveryCost) : 'Gratis'}`);
   }
 
   lines.push('');
@@ -646,6 +648,9 @@ export default function CartDrawer({
     [customer.postalCode, subtotalProductos],
   );
   const deliveryCost = customer.deliveryMethod === 'home' && envio.estado === 'ok' ? envio.coste : 0;
+  const deliveryDetail = envio.estado === 'ok' ? `${envio.localidad}, ${envio.km} km` : undefined;
+  // CP tal cual lo guarda el pedido: sin espacios si es válido ("48 950" → "48950").
+  const cpPedido = envio.estado === 'ok' ? envio.cp : customer.postalCode;
 
   // Lock body scroll when open
   useEffect(() => {
@@ -807,6 +812,7 @@ export default function CartDrawer({
       totalWeight,
       subTotalAmount,
       deliveryCost,
+      deliveryDetail,
       getProductName: (productId) => {
         const product = productMap.get(productId);
         return product ? pickLang(product, 'nombre', i18n.language) : productId;
@@ -844,7 +850,7 @@ export default function CartDrawer({
       }),
       totalProductos: totalProducts,
       pesoTotal: totalWeight,
-      importeEstimado: subTotalAmount + deliveryCost,
+      importeEstimado: Math.round((subTotalAmount + deliveryCost) * 100) / 100,
       metodoEntrega: customer.deliveryMethod,
       clienteNombre: customer.name,
       clienteNegocio: customer.business,
@@ -852,7 +858,7 @@ export default function CartDrawer({
       clienteEmail: customer.email,
       clienteDireccion: customer.address,
       clienteCiudad: customer.city,
-      clienteCp: customer.postalCode,
+      clienteCp: cpPedido,
       instruccionesEntrega: customer.deliveryMethod === 'home' ? customer.deliveryInstructions : '',
       fechaPreferida: customer.preferredDate,
       horaPreferida: customer.preferredTime,
@@ -902,7 +908,7 @@ export default function CartDrawer({
       }),
       totalProductos: totalProducts,
       pesoTotal: totalWeight,
-      importeEstimado: subTotalAmount + deliveryCost,
+      importeEstimado: Math.round((subTotalAmount + deliveryCost) * 100) / 100,
       metodoEntrega: customer.deliveryMethod,
       clienteNombre: customer.name,
       clienteNegocio: customer.business,
@@ -910,7 +916,7 @@ export default function CartDrawer({
       clienteEmail: customer.email,
       clienteDireccion: customer.address,
       clienteCiudad: customer.city,
-      clienteCp: customer.postalCode,
+      clienteCp: cpPedido,
       instruccionesEntrega: customer.deliveryMethod === 'home' ? customer.deliveryInstructions : '',
       fechaPreferida: customer.preferredDate,
       horaPreferida: customer.preferredTime,
@@ -1302,7 +1308,13 @@ export default function CartDrawer({
                           )}
                         </div>
                       )}
-                      {customer.deliveryMethod === 'home' && envio.estado === 'ok' && envio.faltaParaGratis > 0 && (
+                      {customer.deliveryMethod === 'home' && envio.estado === 'ok' && envio.faltaParaMinimo > 0 && (
+                        <p className="pt-1 text-[11px] text-amber-800 flex items-start gap-1.5">
+                          <span className="w-3.5 h-3.5 flex items-center justify-center mt-px"><i className="ri-information-line text-xs"></i></span>
+                          {t('cart.delivery_min_missing', { min: formatPrice(ENVIO_PEDIDO_MINIMO), amount: formatPrice(envio.faltaParaMinimo) })}
+                        </p>
+                      )}
+                      {customer.deliveryMethod === 'home' && envio.estado === 'ok' && envio.faltaParaMinimo === 0 && envio.faltaParaGratis > 0 && (
                         <div className="pt-1">
                           <div className="h-1.5 rounded-full bg-background-200/80 overflow-hidden">
                             <div
@@ -1473,6 +1485,9 @@ export default function CartDrawer({
                             id="checkout-input-postalCode"
                             type="text"
                             value={customer.postalCode}
+                            inputMode="numeric"
+                            autoComplete="postal-code"
+                            onBlur={e => { const cp = normalizarCp(e.target.value); if (cp.length === 5 && cp !== e.target.value) onCustomerChange('postalCode', cp); }}
                             onChange={e => { onCustomerChange('postalCode', e.target.value); if (validationErrors.postalCode) setValidationErrors(prev => { const next = { ...prev }; delete next.postalCode; return next; }); }}
                             className={`w-full px-3.5 py-2.5 bg-background-100 border rounded-lg text-sm text-foreground-950 placeholder:text-foreground-400 focus:outline-none focus:ring-1 transition-all duration-200 ${validationErrors.postalCode ? 'border-red-400 focus:border-red-500 focus:ring-red-200/40' : 'border-background-200/70 focus:border-primary-300/60 focus:ring-primary-200/40'}`}
                           />
@@ -2263,6 +2278,7 @@ export default function CartDrawer({
                   totalWeight,
                   subTotalAmount,
                   deliveryCost,
+                  deliveryDetail,
                   getProductName: (productId) => {
                     const product = productMap.get(productId);
                     return product ? pickLang(product, 'nombre', i18n.language) : productId;

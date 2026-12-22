@@ -561,6 +561,7 @@ const common = {
   "cart.summary_delivery_free": "Gratis",
   "cart.summary_delivery_pending": "Según código postal",
   "cart.delivery_free_missing": "Te faltan {{amount}} para el envío gratis",
+  "cart.delivery_min_missing": "Para envío a domicilio, pedido mínimo de {{min}}: te faltan {{amount}}.",
   "cart.summary_estimated_total": "Total estimado",
   "cart.estimated_note": "Precio del día, estimado, IVA incluido. El importe final puede variar ligeramente según el peso exacto preparado. Solo se cobrará el peso servido.",
   "cart.privacy_notice_pre": "Al enviar tu pedido, tratamos tus datos para gestionarlo y los compartimos con WhatsApp para contactarte. Más información en nuestra",

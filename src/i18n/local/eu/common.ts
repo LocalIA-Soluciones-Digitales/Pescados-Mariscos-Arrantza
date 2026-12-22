@@ -558,6 +558,7 @@ const common = {
   "cart.summary_delivery_free": "Doan",
   "cart.summary_delivery_pending": "Posta kodearen arabera",
   "cart.delivery_free_missing": "{{amount}} falta zaizkizu bidalketa doan izateko",
+  "cart.delivery_min_missing": "Etxerako bidalketarako gutxienez {{min}}: {{amount}} falta zaizkizu.",
   "cart.summary_estimated_total": "Gutxi gorabeherako totala",
   "cart.estimated_note": "Gaurko prezioa, gutxi gorabeherakoa, BEZa barne. Azken zenbatekoa pixka bat alda daiteke prestatutako pisu zehatzaren arabera. Zerbitzatutako pisua bakarrik kobratuko da.",
   "cart.privacy_notice_pre": "Zure eskaera bidaltzean, zure datuak tratatzen ditugu kudeatzeko eta WhatsApp-ekin partekatzen ditugu zurekin harremanetan jartzeko. Informazio gehiago gure",
