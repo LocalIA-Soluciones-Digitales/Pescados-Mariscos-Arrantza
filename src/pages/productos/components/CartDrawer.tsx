@@ -14,6 +14,7 @@ import { logConversion } from '@/lib/visitLog';
 import { logPedido } from '@/lib/pedidosLog';
 import { getDeviceId } from '@/lib/deviceId';
 import { PAGO_ONLINE_DISPONIBLE, crearSesionPagoStripe } from '@/lib/pagoStripe';
+import { calcularEnvio, costeEnvio, ENVIO_PEDIDO_MINIMO } from '@/lib/envio';
 import { admitePiezas, esPorUnidad, formatCantidad, formatNumKg, formatPiezas, kgPorPieza, pasoCantidad } from '@/lib/unidadVenta';
 
 /* ------------------------------------------------------------------ */
@@ -194,7 +195,7 @@ function generateWhatsAppMessage(params: {
 
   if (isHomeDelivery) {
     lines.push('');
-    lines.push(`Coste de Envío: ${formatPrice(deliveryCost)}`);
+    lines.push(`Coste de Envío: ${deliveryCost > 0 ? formatPrice(deliveryCost) : 'Gratis'}`);
   }
 
   lines.push('');
@@ -253,7 +254,6 @@ const DELIVERY_TIME_SLOTS = [
   '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00',
 ] as const;
 
-const DELIVERY_COST = 3.50;
 const BIZUM_PHONE_WA = '34619609888';
 
 // Tienda cerrada domingo (0) y lunes (1): sin reparto a domicilio esos días
@@ -633,7 +633,19 @@ export default function CartDrawer({
   // ── Turnstile verification (currently always passes) ──
   const turnstile = useTurnstile();
 
-  const deliveryCost = customer.deliveryMethod === 'home' ? DELIVERY_COST : 0;
+  // Envío según el código postal y lo que vale el pedido (src/lib/envio.ts).
+  const subtotalProductos = useMemo(
+    () => items.reduce((sum, item) => {
+      const product = productMap.get(item.productId);
+      return product ? sum + extractPricePerKg(product.precio) * item.kg : sum;
+    }, 0),
+    [items, productMap],
+  );
+  const envio = useMemo(
+    () => calcularEnvio(customer.postalCode, subtotalProductos),
+    [customer.postalCode, subtotalProductos],
+  );
+  const deliveryCost = customer.deliveryMethod === 'home' && envio.estado === 'ok' ? envio.coste : 0;
 
   // Lock body scroll when open
   useEffect(() => {
@@ -730,6 +742,15 @@ export default function CartDrawer({
       }
       if (!customer.postalCode.trim()) {
         errors.postalCode = t('cart.validation_postal_code_required');
+      } else if (envio.estado === 'sin_cp') {
+        errors.postalCode = t('cart.validation_postal_code_invalid');
+      } else if (envio.estado === 'fuera_zona') {
+        errors.postalCode = t('checkout.delivery_out_of_zone');
+      } else if (envio.faltaParaMinimo > 0) {
+        errors.postalCode = t('cart.validation_delivery_min_order', {
+          min: formatPrice(ENVIO_PEDIDO_MINIMO),
+          amount: formatPrice(envio.faltaParaMinimo),
+        });
       }
     }
 
@@ -749,7 +770,7 @@ export default function CartDrawer({
     }
 
     return true;
-  }, [customer, paymentChoice, t]);
+  }, [customer, envio, paymentChoice, t]);
 
   /**
    * Order confirmation pipeline:
@@ -980,7 +1001,7 @@ export default function CartDrawer({
         return sum + extractPricePerKg(product.precio) * item.kg;
       }, 0)
     : 0;
-  const viewOrderDeliveryCost = viewOrder && viewOrder.deliveryMethod === 'home' ? DELIVERY_COST : 0;
+  const viewOrderDeliveryCost = viewOrder && viewOrder.deliveryMethod === 'home' ? costeEnvio(customer.postalCode, viewOrderSubtotal) : 0;
   const viewOrderTotal = viewOrderSubtotal + viewOrderDeliveryCost;
 
   const orderHistorySection = hasLastOrder && (
@@ -1266,9 +1287,32 @@ export default function CartDrawer({
                           <span className="text-sm text-foreground-500">
                             {t('cart.summary_delivery_cost')}
                           </span>
-                          <span className="text-sm font-semibold text-foreground-950 tabular-nums transition-all duration-300">
-                            {formatPrice(deliveryCost)}
-                          </span>
+                          {envio.estado !== 'ok' ? (
+                            <span className="text-xs text-foreground-400">
+                              {t('cart.summary_delivery_pending')}
+                            </span>
+                          ) : envio.coste === 0 ? (
+                            <span className="text-sm font-semibold text-emerald-700">
+                              {t('cart.summary_delivery_free')}
+                            </span>
+                          ) : (
+                            <span className="text-sm font-semibold text-foreground-950 tabular-nums transition-all duration-300">
+                              {formatPrice(deliveryCost)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {customer.deliveryMethod === 'home' && envio.estado === 'ok' && envio.faltaParaGratis > 0 && (
+                        <div className="pt-1">
+                          <div className="h-1.5 rounded-full bg-background-200/80 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                              style={{ width: `${Math.min(100, (subtotalProductos / envio.gratisDesde) * 100)}%` }}
+                            />
+                          </div>
+                          <p className="mt-1.5 text-[11px] text-foreground-500">
+                            {t('cart.delivery_free_missing', { amount: formatPrice(envio.faltaParaGratis) })}
+                          </p>
                         </div>
                       )}
                     </div>
@@ -1440,6 +1484,28 @@ export default function CartDrawer({
                           )}
                         </div>
                       </div>
+                      {!validationErrors.postalCode && envio.estado === 'ok' && (
+                        <p className="text-[11px] text-foreground-600 bg-background-100 border border-background-200/70 rounded-lg px-3 py-2 flex items-start gap-1.5 animate-fadeIn">
+                          <span className="w-3.5 h-3.5 flex items-center justify-center mt-px"><i className="ri-truck-line text-xs"></i></span>
+                          <span>
+                            {t('checkout.delivery_quote', {
+                              place: envio.localidad,
+                              km: envio.km,
+                              price: formatPrice(envio.tarifa),
+                              free: formatPrice(envio.gratisDesde),
+                            })}
+                            {envio.faltaParaMinimo > 0 && (
+                              <> {t('checkout.delivery_min_order', { min: formatPrice(ENVIO_PEDIDO_MINIMO) })}</>
+                            )}
+                          </span>
+                        </p>
+                      )}
+                      {!validationErrors.postalCode && envio.estado === 'fuera_zona' && (
+                        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/70 rounded-lg px-3 py-2 flex items-start gap-1.5 animate-fadeIn">
+                          <span className="w-3.5 h-3.5 flex items-center justify-center mt-px"><i className="ri-map-pin-line text-xs"></i></span>
+                          <span>{t('checkout.delivery_out_of_zone')}</span>
+                        </p>
+                      )}
                       <div>
                         <label htmlFor="checkout-input-deliveryInstructions" className="block text-[10px] uppercase tracking-wider text-foreground-400 mb-1.5">
                           {t('checkout.delivery_instructions_label')}
