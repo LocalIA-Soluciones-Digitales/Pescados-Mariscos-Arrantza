@@ -41,8 +41,8 @@ export const FAMILIAS: Familia[] = [
     claves: ['pulpo cocido', 'gula', 'gilda', 'vinagre', 'pil-pil', 'tarro', 'txipi tinta', 'ahumado', 'pepinillo', 'salazon', 'mejillon limpio'],
     tecnicas: [
       { id: 'tosta', nombre: 'En tosta o pintxo', nombre_eu: 'Txigortan edo pintxoan', minutos: 5, como: 'Sobre pan tostado con un hilo de aceite, piparra o pimiento asado. Aperitivo resuelto.', como_eu: 'Ogi txigortuaren gainean, olio pixka batekin eta piparra edo piper erreekin. Hamaiketakoa prest.' },
-      { id: 'ensalada', nombre: 'En ensalada', nombre_eu: 'Entsaladan', minutos: 10, como: 'Con lechuga, tomate, cebolleta y una vinagreta de Jerez. Añádelo al final para que no se rompa.', como_eu: 'Letxuga, tomate, tipula berde eta Jerezko ozpin-olioarekin. Bukaeran gehitu, ez dadin hautsi.', receta: 'salpicon-de-marisco' },
-      { id: 'calentar', nombre: 'Calentar y servir', nombre_eu: 'Berotu eta zerbitzatu', minutos: 5, como: 'Si es un guiso, a fuego muy suave en cazuela, sin que hierva. Si es pulpo cocido, un minuto en agua hirviendo.', como_eu: 'Gisatua bada, su oso motelean eltzean, irakin gabe. Olagarro egosia bada, minutu bat ur irakinetan.', receta: 'pulpo-a-la-gallega' },
+      { id: 'ensalada', solo: ['pulpo cocido', 'mejillon limpio'], nombre: 'En ensalada', nombre_eu: 'Entsaladan', minutos: 10, como: 'Con lechuga, tomate, cebolleta y una vinagreta de Jerez. Añádelo al final para que no se rompa.', como_eu: 'Letxuga, tomate, tipula berde eta Jerezko ozpin-olioarekin. Bukaeran gehitu, ez dadin hautsi.', receta: 'salpicon-de-marisco' },
+      { id: 'calentar', solo: ['pulpo cocido'], nombre: 'Calentar y servir', nombre_eu: 'Berotu eta zerbitzatu', minutos: 5, como: 'Si es un guiso, a fuego muy suave en cazuela, sin que hierva. Si es pulpo cocido, un minuto en agua hirviendo.', como_eu: 'Gisatua bada, su oso motelean eltzean, irakin gabe. Olagarro egosia bada, minutu bat ur irakinetan.', receta: 'pulpo-a-la-gallega' },
     ],
   },
   {
@@ -123,9 +123,9 @@ export const FAMILIAS: Familia[] = [
     nombre_eu: 'Txipiroiak, txibiak eta olagarroa',
     claves: ['txipiron', 'calamar', 'sepia', 'pota$', 'pulpo', 'rabas', 'txaka', 'begihandi'],
     tecnicas: [
-      { id: 'tinta', nombre: 'En su tinta', nombre_eu: 'Bere tintan', minutos: 75, como: 'Rellenos de sus patas y guisados en sofrito de cebolla con su tinta. Mejor de un día para otro.', como_eu: 'Hankez beteak eta tipula sofritoan beren tintarekin gisatuak. Hobe egun batetik bestera.', pedir: 'cleaned', receta: 'txipirones-en-su-tinta' },
+      { id: 'tinta', solo: ['txipiron', 'calamar', 'sepia', 'pota', 'begihandi', 'txaka'], nombre: 'En su tinta', nombre_eu: 'Bere tintan', minutos: 75, como: 'Rellenos de sus patas y guisados en sofrito de cebolla con su tinta. Mejor de un día para otro.', como_eu: 'Hankez beteak eta tipula sofritoan beren tintarekin gisatuak. Hobe egun batetik bestera.', pedir: 'cleaned', receta: 'txipirones-en-su-tinta' },
       { id: 'plancha', nombre: 'Encebollados a la plancha', nombre_eu: 'Plantxan, tipularekin', minutos: 30, como: 'Cebolla pochada muy despacio aparte; el txipirón, plancha fuerte y vuelta y vuelta.', como_eu: 'Tipula oso poliki gorritua bestetik; txipiroia, plantxa bizian eta buelta eta buelta.', pedir: 'cleaned' },
-      { id: 'rabas', nombre: 'Rabas fritas', nombre_eu: 'Rabak frijituta', minutos: 15, como: 'En tiras, enharinadas y fritas en aceite muy caliente, en tandas pequeñas.', como_eu: 'Zerrendatan, irinztatuta eta olio oso beroan frijituta, txandaka.', pedir: 'cleaned' },
+      { id: 'rabas', solo: ['txipiron', 'calamar', 'sepia', 'pota', 'begihandi', 'txaka', 'anilla', 'rabas', 'a la romana'], nombre: 'Rabas fritas', nombre_eu: 'Rabak frijituta', minutos: 15, como: 'En tiras, enharinadas y fritas en aceite muy caliente, en tandas pequeñas.', como_eu: 'Zerrendatan, irinztatuta eta olio oso beroan frijituta, txandaka.', pedir: 'cleaned' },
       { id: 'gallega', solo: ['pulpo'], nombre: 'A la gallega (pulpo)', nombre_eu: 'Galiziar erara (olagarroa)', minutos: 60, como: 'Cocido 40–50 min, con cachelos, sal gruesa, pimentón y aceite.', como_eu: '40–50 min egosia, patatekin, gatz larriarekin, piperrautsarekin eta olioarekin.', receta: 'pulpo-a-la-gallega' },
     ],
   },
@@ -202,7 +202,8 @@ export const FAMILIAS: Familia[] = [
   },
 ];
 
-const NO_ES_PESCADO = ['boletus', 'aceite', 'servicio', 'domicilio'];
+// «Tarro de Tinta» es un ingrediente (va en los txipirones), no un pescado.
+const NO_ES_PESCADO = ['boletus', 'aceite', 'servicio', 'domicilio', 'tarro de tinta'];
 
 export function esDelMar(nombre: string): boolean {
   const n = normalizeSearch(nombre);
@@ -221,8 +222,42 @@ export function familiaDe(nombre: string): Familia | null {
   return FAMILIAS.find((f) => f.claves.some((c) => encaja(n, c))) ?? null;
 }
 
-/** Técnicas de la familia que valen para este producto. */
+/** Técnicas de la familia que valen para este producto. Cabezas y espinas
+ *  solo valen para caldo; lo que ya viene rebozado («a la Romana»), para freír. */
 export function tecnicasPara(fam: Familia, nombreProducto: string): Tecnica[] {
   const n = normalizeSearch(nombreProducto);
-  return fam.tecnicas.filter((t) => !t.solo || t.solo.some((c) => encaja(n, c)));
+  const validas = fam.tecnicas.filter((t) => !t.solo || t.solo.some((c) => encaja(n, c)));
+  if (encaja(n, 'cabeza') || encaja(n, 'espina')) return validas.filter((t) => t.id === 'sopa');
+  if (n.includes('a la romana')) return validas.filter((t) => t.id === 'rabas' || t.id === 'romana');
+  return validas;
+}
+
+/** Como lo escribe la gente → como se llama en la tienda (por el comienzo). */
+const SINONIMOS: [string, string][] = [
+  ['bacal', 'bakal'],
+  ['chipi', 'txipi'],
+  ['chicharr', 'txitxarr'],
+  ['jurel', 'txitxarr'],
+  ['cococh', 'kokotx'],
+  ['boqueron', 'anchoa'],
+  ['changurr', 'txangurr'],
+  ['chirla', 'txirla'],
+  ['camaron', 'quisquilla'],
+];
+
+/** Palabras genéricas: no son un producto ni algo «de casa». */
+export const GENERICOS = ['pescado', 'pescados', 'marisco', 'mariscos', 'pez', 'peces'];
+
+/** Formas de buscar lo escrito: tal cual, con el nombre de la tienda y en
+ *  singular («bacalao» → «bakalao», «gambas» → «gamba»). Ya normalizadas. */
+export function variantesBusqueda(texto: string): string[] {
+  const q = normalizeSearch(texto.trim());
+  if (!q) return [];
+  const v = new Set([q]);
+  for (const [de, a] of SINONIMOS) if (q.includes(de)) v.add(q.split(de).join(a));
+  for (const x of [...v]) {
+    if (x.length > 4 && x.endsWith('es')) v.add(x.slice(0, -2));
+    if (x.length > 3 && x.endsWith('s')) v.add(x.slice(0, -1));
+  }
+  return [...v];
 }

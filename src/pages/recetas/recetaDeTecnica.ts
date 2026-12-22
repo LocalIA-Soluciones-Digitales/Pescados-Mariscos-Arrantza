@@ -3,8 +3,9 @@
 // las del recetario: raciones, despensa, pasos y botón de cesta.
 import type { Producto } from '@/types/producto';
 import { pickLang } from '@/types/producto';
+import { precioDeTexto } from '@/lib/unidadVenta';
 import type { Etiqueta, Preparacion, Receta } from '@/lib/recetas';
-import { FAMILIAS, type Tecnica } from '@/lib/recetasIdeas';
+import { FAMILIAS, tecnicasPara, type Tecnica } from '@/lib/recetasIdeas';
 import { PASOS_TECNICA } from '@/lib/recetasIdeasPasos';
 
 /** Pescado para 4: kilos si se vende al peso, unidades si va por unidad.
@@ -65,7 +66,7 @@ export function fotoTecnica(familia: string, tecnica: string): string | undefine
 const SIN_ESPINAS = new Set(['listo', 'kokotxa', 'cocido', 'cangrejo', 'crustaceo', 'bivalvo', 'concha', 'cefalopodo', 'azul-grande', 'rape']);
 const AL_HORNO = new Set(['horno', 'sal', 'papillote', 'gratinar', 'txangurro']);
 
-export function etiquetasTecnica(familia: string, tec: Tecnica): Etiqueta[] {
+function etiquetasTecnica(familia: string, tec: Tecnica): Etiqueta[] {
   const e: Etiqueta[] = [];
   if (SIN_ESPINAS.has(familia) || tec.pedir === 'filleted') e.push('sin_espinas');
   if (AL_HORNO.has(tec.id)) e.push('horno');
@@ -91,14 +92,19 @@ export function recetaDeTecnica(id: string, productos: Producto[]): Receta | nul
   if (!m) return null;
   const [, famId, tecId, productoId] = m;
   const fam = FAMILIAS.find((f) => f.id === famId);
-  const tec = fam?.tecnicas.find((t) => t.id === tecId);
-  const pasos = PASOS_TECNICA[`${famId}/${tecId}`];
   const producto = productos.find((p) => p.id === productoId);
+  // Solo técnicas que valen para ese producto (un enlace viejo o cambiado
+  // no debe dar «langostino» con la receta del carabinero).
+  const tec = fam && producto ? tecnicasPara(fam, producto.nombre_es).find((t) => t.id === tecId) : undefined;
+  const pasos = PASOS_TECNICA[`${famId}/${tecId}`];
   if (!fam || !tec || !pasos || !producto) return null;
 
   const cant = CANTIDAD[`${famId}/${tecId}`] ?? { kg: 1 };
   const envase = /\(\s*[\d.,/\s–-]+\s*(ud|kg|g)\s*\)/i.test(producto.nombre_es);
-  const cantidad = /\/\s*(ud|un)\b/i.test(producto.precio) ? (envase ? 1 : cant.ud ?? 1) : cant.kg;
+  // Pieza cara por unidad (≥ 25 €/ud: caja, bandeja o pieza grande): se cuenta una.
+  const porUnidad = /\/\s*(ud|un)\b/i.test(producto.precio);
+  const cara = precioDeTexto(producto.precio) >= 25;
+  const cantidad = porUnidad ? (envase || cara ? 1 : cant.ud ?? 1) : cant.kg;
   const nombreEs = producto.nombre_es;
   const nombreEu = pickLang(producto, 'nombre', 'eu');
 
@@ -129,9 +135,10 @@ export function recetaDeTecnica(id: string, productos: Producto[]): Receta | nul
   };
 }
 
-/** Nombre del producto en euskera, sacado del título vasco («Zapo-buztana, …»). */
-function nombreEu(r: Receta): string {
-  return r.titulo_eu.split(', ')[0];
+/** Nombre del producto en euskera: el título vasco sin «, <técnica>» del final. */
+function nombreEu(r: Receta, tec: Tecnica): string {
+  const cola = `, ${minuscula(tec.nombre_eu)}`;
+  return r.titulo_eu.endsWith(cola) ? r.titulo_eu.slice(0, -cola.length) : r.titulo_eu;
 }
 
 /** La misma receta con los textos en euskera. */
@@ -143,7 +150,7 @@ export function recetaDeTecnicaEu(r: Receta): Receta {
   return {
     ...r,
     resumen: tec.como_eu,
-    pescaderia: r.pescaderia.map((ing) => ({ ...ing, texto: tec.pedir ? `${nombreEu(r)} (${PREP_EU[tec.pedir]})` : nombreEu(r) })),
+    pescaderia: r.pescaderia.map((ing) => ({ ...ing, texto: tec.pedir ? `${nombreEu(r, tec)} (${PREP_EU[tec.pedir]})` : nombreEu(r, tec) })),
     despensa: pasos.ingredientes_eu,
     pasos: pasos.pasos_eu,
     consejo: tec.pedir

@@ -17,7 +17,7 @@ import { admitePiezas, esPorUnidad, formatCantidad, formatNumKg, kgPorPieza, pas
 import ProductImagePlaceholder from '@/components/base/ProductImagePlaceholder';
 import InfoHint from '@/components/base/InfoHint';
 import type { Producto } from '@/types/producto';
-import { familiaDe } from '@/lib/recetasIdeas';
+import { familiaDe, tecnicasPara } from '@/lib/recetasIdeas';
 
 /* ------------------------------------------------------------------ */
 /*  Category types                                                    */
@@ -820,6 +820,12 @@ function ActiveFiltersRow({
 /* ------------------------------------------------------------------ */
 /*  Product card — refined                                            */
 /* ------------------------------------------------------------------ */
+/** Hay ideas de cocina para el producto (para la etiqueta «Cómo cocinarlo»). */
+function tieneRecetas(nombre: string): boolean {
+  const fam = familiaDe(nombre);
+  return Boolean(fam && tecnicasPara(fam, nombre).length);
+}
+
 function ProductCard({
   product,
   index,
@@ -956,7 +962,7 @@ function ProductCard({
           </span>
         </div>
 
-        {conRecetas && familiaDe(product.nombre_es) && (
+        {conRecetas && tieneRecetas(product.nombre_es) && (
           <Link
             to={`/recetas?pescado=${product.id}`}
             className="absolute bottom-2 left-2 md:bottom-3 md:left-3 inline-flex items-center gap-1 h-7 md:h-8 px-2.5 md:px-3 rounded-full bg-white/90 backdrop-blur-sm text-[11px] md:text-xs font-medium text-foreground-900 shadow-sm hover:bg-white transition-colors"

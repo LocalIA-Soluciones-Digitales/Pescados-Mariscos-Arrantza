@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeSearch, pickLang, type Producto } from '@/types/producto';
-import { esDelMar, familiaDe, tecnicasPara, type Familia, type Tecnica } from '@/lib/recetasIdeas';
+import { GENERICOS, esDelMar, familiaDe, tecnicasPara, variantesBusqueda, type Familia, type Tecnica } from '@/lib/recetasIdeas';
 import { PASOS_TECNICA } from '@/lib/recetasIdeasPasos';
 import { DESPENSA_VOCAB, buscarEnDespensa, casaEnTexto, idLibre, nombreDeCasa, type IngredienteCasa } from '@/lib/despensa';
 import { fotoTecnica, idTecnica } from './recetaDeTecnica';
@@ -32,6 +32,34 @@ const GRUPOS: { id: string; familias: string[] }[] = [
 
 /** Foto del plato de cada receta de la casa, para las tarjetas de técnica. */
 const FOTO_RECETA = new Map(RECETAS.filter((r) => r.imagen).map((r) => [r.id, r.imagen as string]));
+
+/** Productos que lleva cada receta de la casa: si el elegido no está, la receta
+ *  se abre adaptada a él (y es él lo que va a la cesta). */
+const PRODUCTOS_RECETA = new Map(
+  RECETAS.map((r) => [r.id, new Set(r.pescaderia.flatMap((i) => i.alternativas.map((a) => normalizeSearch(a.nombre))))]),
+);
+
+/** Cabezas y espinas: valen para caldo, se enseñan al final del grupo. */
+function soloCaldo(p: Producto): boolean {
+  return /\b(cabeza|espinas?)\b/i.test(p.nombre_es);
+}
+
+/** Lo más buscado, primero: el pescado principal de una receta de la casa
+ *  (Merluza, Besugo…) vale 2; cualquier otro que lleve una receta, 1. */
+const PRINCIPALES = new Set(
+  RECETAS.flatMap((r) => r.pescaderia.filter((i) => i.principal && i.alternativas[0]).map((i) => normalizeSearch(i.alternativas[0].nombre))),
+);
+const EN_RECETAS = new Set([...PRODUCTOS_RECETA.values()].flatMap((nombres) => [...nombres]));
+const relevancia = (p: Producto) => {
+  const n = normalizeSearch(p.nombre_es);
+  return PRINCIPALES.has(n) ? 2 : EN_RECETAS.has(n) ? 1 : 0;
+};
+
+/** Hay algo que proponer para este producto (las cabezas, solo caldo…). */
+function tieneIdeas(p: Producto): boolean {
+  const fam = familiaDe(p.nombre_es);
+  return Boolean(fam && tecnicasPara(fam, p.nombre_es).length);
+}
 /** Lo que más gente tiene en casa: atajo para marcarlo de un toque. */
 const CASA_RAPIDO = ['ajo', 'cebolla', 'patata', 'tomate', 'pimiento-verde', 'huevo', 'limon', 'arroz', 'perejil', 'vino'];
 
@@ -51,7 +79,7 @@ export default function CocinaCon({
   casa: string[];
   onChange: (ids: string[]) => void;
   onChangeCasa: (ids: string[]) => void;
-  onAbrirReceta: (id: string) => void;
+  onAbrirReceta: (id: string, con?: string) => void;
   /** Cosas de casa que no lleva ninguna receta («kiwi»). */
   casaSinUso: string[];
 }) {
@@ -64,7 +92,7 @@ export default function CocinaCon({
   const { addItem, isInCart } = useCart();
 
   const delMar = useMemo(
-    () => productos.filter((p) => p.visible_web !== false && esDelMar(p.nombre_es) && familiaDe(p.nombre_es)),
+    () => productos.filter((p) => p.visible_web !== false && esDelMar(p.nombre_es) && tieneIdeas(p)),
     [productos],
   );
   const porId = useMemo(() => new Map(delMar.map((p) => [p.id, p])), [delMar]);
@@ -72,24 +100,31 @@ export default function CocinaCon({
 
   const sugerencias = useMemo<Sugerencia[]>(() => {
     const q = normalizeSearch(texto.trim());
-    if (!q) return [];
+    if (!q || GENERICOS.includes(q)) return [];
+    const variantes = variantesBusqueda(texto);
+    const posicion = (p: Producto) => {
+      const nombre = normalizeSearch(`${p.nombre_es} ${p.nombre_eu ?? ''}`);
+      const pos = variantes.map((v) => nombre.indexOf(v)).filter((i) => i >= 0);
+      return pos.length ? Math.min(...pos) : -1;
+    };
     const casaSug: Sugerencia[] = buscarEnDespensa(texto)
       .filter((v) => !casa.includes(v.id))
       .slice(0, 3)
       .map((v) => ({ tipo: 'casa', v }));
     const prodSug: Sugerencia[] = delMar
       .filter((p) => !seleccion.includes(p.id))
-      .map((p) => ({ p, pos: normalizeSearch(`${p.nombre_es} ${p.nombre_eu ?? ''}`).indexOf(q) }))
+      .map((p) => ({ p, pos: posicion(p) }))
       .filter((x) => x.pos >= 0)
       .sort((a, b) => Number(b.p.disponible) - Number(a.p.disponible) || a.pos - b.pos || a.p.nombre_es.length - b.p.nombre_es.length)
       .slice(0, MAX_SUGERENCIAS - casaSug.length)
       .map((x) => ({ tipo: 'producto', p: x.p }));
     // Si lo escrito es claramente de casa («ajo»), primero lo de casa.
-    const lista = casaSug.length && !prodSug.some((s) => s.tipo === 'producto' && normalizeSearch(s.p.nombre_es).startsWith(q))
+    const lista = casaSug.length && !prodSug.some((s) => s.tipo === 'producto' && variantes.some((v) => normalizeSearch(s.p.nombre_es).startsWith(v)))
       ? [...casaSug, ...prodSug]
       : [...prodSug, ...casaSug];
-    // Lo que no conocemos («kiwi») se puede añadir igualmente como de casa.
-    const exacto = lista.some((x) => (x.tipo === 'casa' ? normalizeSearch(x.v.es) === q || normalizeSearch(x.v.eu) === q : x.tipo === 'producto' && normalizeSearch(x.p.nombre_es) === q));
+    // Lo que no conocemos («kiwi») se puede añadir igualmente como de casa,
+    // pero no si ya es un pescado de la tienda («sardina» → Sardinas).
+    const exacto = prodSug.length > 0 || lista.some((x) => x.tipo === 'casa' && (normalizeSearch(x.v.es) === q || normalizeSearch(x.v.eu) === q));
     if (q.length >= 3 && !exacto && !casa.includes(idLibre(texto))) lista.push({ tipo: 'libre', texto: texto.trim() });
     return lista;
   }, [texto, delMar, seleccion, casa]);
@@ -220,7 +255,9 @@ export default function CocinaCon({
             {abierto && texto.trim() && (
               <ul className="absolute z-40 left-0 right-0 mt-2 py-1.5 rounded-xl bg-white border border-background-200 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.25)] overflow-hidden" role="listbox">
                 {sugerencias.length === 0 ? (
-                  <li className="px-4 py-3 text-sm text-foreground-500">{t('recipes.no_match')}</li>
+                  <li className="px-4 py-3 text-sm text-foreground-500">
+                    {GENERICOS.includes(normalizeSearch(texto.trim())) ? t('recipes.generic_hint') : t('recipes.no_match')}
+                  </li>
                 ) : (
                   sugerencias.map((s, i) => (
                     <li key={s.tipo === 'producto' ? s.p.id : s.tipo === 'casa' ? `casa-${s.v.id}` : 'libre'} role="option" aria-selected={i === resaltado}>
@@ -358,7 +395,11 @@ export default function CocinaCon({
                         eu={eu}
                         foto={(tec.receta && FOTO_RECETA.get(tec.receta)) || fotoTecnica(fam.id, tec.id) || p.imagen_url || undefined}
                         fotoEsProducto={!((tec.receta && FOTO_RECETA.get(tec.receta)) || fotoTecnica(fam.id, tec.id))}
-                        onAbrir={() => onAbrirReceta(tec.receta ?? idTecnica(fam.id, tec.id, p.id))}
+                        onAbrir={() =>
+                          tec.receta
+                            ? onAbrirReceta(tec.receta, PRODUCTOS_RECETA.get(tec.receta)?.has(normalizeSearch(p.nombre_es)) ? undefined : p.id)
+                            : onAbrirReceta(idTecnica(fam.id, tec.id, p.id))
+                        }
                       />
                     ))}
                   </div>
@@ -496,44 +537,50 @@ function ElegirPescado({ productos, seleccion, onToggle }: { productos: Producto
     for (const g of GRUPOS) {
       const lista = productos
         .filter((p) => g.familias.includes(familiaDe(p.nombre_es)?.id ?? ''))
-        .sort((a, b) => Number(b.disponible) - Number(a.disponible) || Number(Boolean(b.destacado)) - Number(Boolean(a.destacado)) || a.nombre_es.localeCompare(b.nombre_es, 'es'));
+        .sort((a, b) => Number(b.disponible) - Number(a.disponible) || Number(soloCaldo(a)) - Number(soloCaldo(b)) || relevancia(b) - relevancia(a) || Number(Boolean(b.destacado)) - Number(Boolean(a.destacado)) || a.nombre_es.localeCompare(b.nombre_es, 'es'));
       mapa.set(g.id, lista);
     }
     return mapa;
   }, [productos]);
 
-  const lista = porGrupo.get(grupo) ?? [];
+  // Si el grupo elegido se queda sin productos, el primero que tenga.
+  const activo = (porGrupo.get(grupo) ?? []).length ? grupo : GRUPOS.find((g) => (porGrupo.get(g.id) ?? []).length)?.id ?? grupo;
+  const lista = porGrupo.get(activo) ?? [];
   if (!productos.length) return null;
   const hayMasEscritorio = lista.length > VISIBLES;
   const hayMasMovil = lista.length > VISIBLES_MOVIL;
 
   return (
-    <div className="mt-8 md:mt-10">
+    <div className="mt-8 md:mt-10 max-w-5xl mx-auto">
       <div className="text-center mb-4">
         <h2 className="text-xl md:text-2xl font-heading font-semibold text-foreground-950">{t('recipes.pick_title')}</h2>
         <p className="text-xs md:text-sm text-foreground-500 mt-1">{t('recipes.pick_hint')}</p>
       </div>
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:justify-center mb-4" role="tablist">
+      <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:justify-center mb-4">
         {GRUPOS.map((g) => {
           const n = (porGrupo.get(g.id) ?? []).filter((p) => p.disponible).length;
           if (!(porGrupo.get(g.id) ?? []).length) return null;
-          const activo = g.id === grupo;
+          const esActivo = g.id === activo;
           return (
             <button
               key={g.id}
               type="button"
-              role="tab"
-              aria-selected={activo}
+              aria-pressed={esActivo}
               onClick={() => {
                 setGrupo(g.id);
                 setTodos(false);
               }}
               className={`shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-full text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                activo ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-600 hover:text-foreground-950'
+                esActivo ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-600 hover:text-foreground-950'
               }`}
             >
               {t(`recipes.group_${g.id}`)}
-              {n > 0 && <span className={`text-xs tabular-nums ${activo ? 'text-background-50/70' : 'text-foreground-400'}`}>{n}</span>}
+              {n > 0 && (
+                <span className={`inline-flex items-center gap-1 text-xs tabular-nums ${esActivo ? 'text-background-50/80' : 'text-foreground-500'}`} title={t('recipes.available_today')}>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  {n}
+                </span>
+              )}
             </button>
           );
         })}

@@ -1199,7 +1199,10 @@ const common = {
   "recipes.how_1": "Elige el pescado",
   "recipes.how_2": "Mira cómo cocinarlo",
   "recipes.how_3": "Llévatelo preparado",
-  "recipes.home_more": "Escribe otra cosa en el buscador",
+  "recipes.generic_hint": "Elige el pescado en las fotos de abajo o escribe su nombre: merluza, almejas…",
+  "recipes.less_serving": "Una ración menos",
+  "recipes.more_serving": "Una ración más",
+  "recipes.adapted_to": "Adaptada para tu {{nombre}}",
 };
 
 export default common;

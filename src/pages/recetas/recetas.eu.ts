@@ -25,7 +25,7 @@ export const RECETAS_EU: Record<string, RecetaTextos> = {
   },
   'besugo-al-horno': {
     resumen: 'Gabon gaueko plater nagusia: pieza osoa patata-ohe gainean eta baratxuri-olio bero-beroa gainetik.',
-    pescaderia: ['Bisigua (1,5–2 kg-ko pieza 1)'],
+    pescaderia: ['Bisigu osoa (400 g inguru pertsonako)'],
     despensa: [
       '3 patata ertain eta tipula 1',
       '6 baratxuri-ale',
@@ -103,7 +103,7 @@ export const RECETAS_EU: Record<string, RecetaTextos> = {
   },
   'rodaballo-al-horno': {
     resumen: 'Pieza osoa, azal txigortua eta sagardo-ozpindun baratxuri-olioa. Kostaldeko parrillen zaporea.',
-    pescaderia: ['Erreboilo osoa (2 kg inguru)'],
+    pescaderia: ['Erreboilo osoa (500 g inguru pertsonako)'],
     despensa: [
       '6 baratxuri-ale',
       'Piper min 1',
@@ -377,7 +377,7 @@ export const RECETAS_EU: Record<string, RecetaTextos> = {
   },
   'arroz-caldoso-bogavante': {
     resumen: 'Sofrito geldoa, salda ona eta otarraina zatituta gainean. Une berean zerbitzatzen da, samur eta koilararekin jateko.',
-    pescaderia: ['Otarraina (600 g inguruko 2 pieza)'],
+    pescaderia: ['Otarraina (300 g inguru pertsonako)'],
     despensa: [
       '400 g bomba arroz',
       '1,5 l arrain-salda',
@@ -419,7 +419,7 @@ export const RECETAS_EU: Record<string, RecetaTextos> = {
   },
   'buey-cocido': {
     resumen: 'Bere puntuan egosia, izotz-uretan hoztua eta mahaian irekia, maionesarekin edo binagreta batekin.',
-    pescaderia: ['Masera (1 kg-ko 2 pieza)'],
+    pescaderia: ['Masera (500 g inguru pertsonako)'],
     despensa: [
       'Gatz larria',
       '2 ereinotz-hosto',

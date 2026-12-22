@@ -104,6 +104,39 @@ function concordar(palabra: string, plural: boolean): string {
   return palabra;
 }
 
+/** Adjetivos que acompañan a lo que se cuenta («2 tomates maduros»). */
+const ADJETIVOS = new Set([
+  'mediano', 'mediana', 'grande', 'pequeño', 'pequeña', 'maduro', 'madura', 'verde', 'rojo', 'roja', 'asado', 'asada',
+  'fresco', 'fresca', 'entero', 'entera', 'morado', 'morada', 'blanco', 'blanca', 'gordo', 'gorda', 'dulce', 'seco', 'seca',
+  'tierno', 'tierna', 'cocido', 'cocida', 'pelado', 'pelada', 'italiano', 'italiana',
+]);
+
+function esAdjetivo(palabra: string): boolean {
+  const p = palabra.toLowerCase();
+  return ADJETIVOS.has(p) || ADJETIVOS.has(p.replace(/s$/, '')) || ADJETIVOS.has(p.replace(/es$/, ''));
+}
+
+/** Concuerda lo que sigue al nombre: adjetivos («verdes») y un segundo nombre
+ *  tras «o» («lenguados o gallos»). Se para en lo demás («de», «y»…). */
+function concordarResto(resto: string, plural: boolean): string {
+  let seguir = true;
+  let trasO = false;
+  return resto.replace(/(\s+)([a-záéíóúñ]+)/gi, (todo, esp: string, w: string) => {
+    if (!seguir) return todo;
+    if (trasO) {
+      trasO = false;
+      return esp + concordar(w, plural);
+    }
+    if (esAdjetivo(w)) return esp + concordar(w, plural);
+    if (w === 'o' || w === 'u') {
+      trasO = true;
+      return todo;
+    }
+    seguir = false;
+    return todo;
+  });
+}
+
 /** Cambia las cantidades de una línea de despensa de 4 raciones a `raciones`.
  *  Mililitros y gramos se redondean a 10 (a 50 si pasan de 200); litros y
  *  kilos, a cuartos; lo que se cuenta (dientes, huevos, cebollas), a
@@ -113,8 +146,8 @@ export function escalarLinea(linea: string, raciones: number, base = 4, castella
   if (raciones === base) return linea;
   const factor = raciones / base;
   return linea.replace(
-    /(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?(\s+)?([a-záéíóúñ]+)?/gi,
-    (todo, a: string, b: string | undefined, espacio: string | undefined, palabra: string | undefined) => {
+    /(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?(\s+)?([a-záéíóúñ]+)?((?:\s+[a-záéíóúñ]+){0,3})/gi,
+    (todo, a: string, b: string | undefined, espacio: string | undefined, palabra: string | undefined, resto: string) => {
       const unidad = palabra && /^(ml|g|cl|l|kg)$/i.test(palabra) ? palabra.toLowerCase() : undefined;
       const conv = (x: string) => {
         const v = parseFloat(x.replace(',', '.')) * factor;
@@ -125,12 +158,21 @@ export function escalarLinea(linea: string, raciones: number, base = 4, castella
         if (unidad === 'l' || unidad === 'kg') return Math.max(0.25, Math.round(v * 4) / 4);
         return Math.max(1, Math.round(v));
       };
-      const na = conv(a);
-      const nb = b ? conv(b) : null;
+      let na = conv(a);
+      let nb = b ? conv(b) : null;
+      // 1200 g → 1,2 kg; 1500 ml → 1,5 l.
+      let unidadFinal = palabra;
+      if ((unidad === 'g' || unidad === 'ml') && (nb ?? na) >= 1000) {
+        na = Math.round(na / 100) / 10;
+        nb = nb !== null ? Math.round(nb / 100) / 10 : null;
+        unidadFinal = unidad === 'g' ? 'kg' : 'l';
+      }
       const cifra = nb !== null && nb !== na ? `${formatear(na)}–${formatear(nb)}` : formatear(na);
-      if (!palabra) return cifra + (espacio ?? '');
-      const texto = !unidad && castellano ? concordar(palabra, (nb ?? na) > 1) : palabra;
-      return cifra + (espacio ?? '') + texto;
+      if (!palabra) return cifra + (espacio ?? '') + resto;
+      if (unidadFinal !== palabra) return cifra + (espacio ?? '') + unidadFinal + resto;
+      if (unidad || !castellano) return cifra + (espacio ?? '') + palabra + resto;
+      const plural = (nb ?? na) > 1;
+      return cifra + (espacio ?? '') + concordar(palabra, plural) + concordarResto(resto, plural);
     },
   );
 }

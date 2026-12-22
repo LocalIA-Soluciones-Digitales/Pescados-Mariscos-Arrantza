@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '@/components/feature/Navbar';
 import Footer from '@/pages/home/components/Footer';
 import ProductImagePlaceholder from '@/components/base/ProductImagePlaceholder';
 import { useProductosPublicos } from '@/hooks/useProductosPublicos';
 import { useCart } from '@/hooks/useCart';
 import { normalizeSearch, pickLang, type Producto } from '@/types/producto';
-import { formatNumKg } from '@/lib/unidadVenta';
+import { esPorUnidad, formatNumKg, precioDeTexto } from '@/lib/unidadVenta';
 import {
   RACIONES_BASE,
   indexarProductos,
@@ -20,7 +20,7 @@ import {
   type Receta,
   type RecetaResuelta,
 } from '@/lib/recetas';
-import { familiaDe } from '@/lib/recetasIdeas';
+import { familiaDe, tecnicasPara, variantesBusqueda } from '@/lib/recetasIdeas';
 import { RECETAS } from './recetas.data';
 import { RECETAS_EU } from './recetas.eu';
 import CocinaCon from './CocinaCon';
@@ -302,18 +302,21 @@ function RecetaDetalle({
   receta,
   porNombre,
   casa,
+  adaptadaA,
   onClose,
 }: {
   receta: Receta;
   porNombre: Map<string, Producto>;
   casa: string[];
+  /** Receta de la casa abierta desde otro pescado («Al horno» de la corvina). */
+  adaptadaA?: Producto | null;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const [raciones, setRaciones] = useState(RACIONES_BASE);
   const [anadido, setAnadido] = useState(false);
   const [hechos, setHechos] = useState<Set<number>>(() => new Set());
-  const { setCantidad, setPreparation, setItemNote, totalProducts } = useCart();
+  const { setCantidad, setPreparation, setItemNote, getItem, totalProducts } = useCart();
 
   const rr = useMemo(() => resolverReceta(receta, porNombre, raciones), [receta, porNombre, raciones]);
   const titulo = tituloReceta(receta, i18n.language);
@@ -332,12 +335,16 @@ function RecetaDetalle({
 
   useEffect(() => setAnadido(false), [raciones]);
 
+  // Se suma a lo que ya hubiera en la cesta (no lo pisa), y la nota se añade.
   const anadirACesta = () => {
     for (const i of enCesta) {
       const p = i.producto as Producto;
-      setCantidad(p.id, i.cantidad);
-      if (i.ingrediente.preparacion) setPreparation(p.id, i.ingrediente.preparacion);
-      setItemNote(p.id, `${t('recipes.cart_note')}: ${receta.titulo}`);
+      const previo = getItem(p.id);
+      const nota = `${t('recipes.cart_note')}: ${receta.titulo}`;
+      setCantidad(p.id, (previo?.kg ?? 0) + i.cantidad);
+      if (i.ingrediente.preparacion && (!previo || previo.preparation === 'whole')) setPreparation(p.id, i.ingrediente.preparacion);
+      if (!previo?.note) setItemNote(p.id, nota);
+      else if (!previo.note.includes(nota)) setItemNote(p.id, `${previo.note} · ${nota}`);
     }
     setAnadido(true);
   };
@@ -353,7 +360,7 @@ function RecetaDetalle({
   return (
     <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label={titulo}>
       <div className="absolute inset-0 bg-foreground-950/50 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
-      <div className="relative w-full md:max-w-4xl max-h-[94vh] md:max-h-[90vh] overflow-y-auto overscroll-contain bg-background-50 rounded-t-2xl md:rounded-2xl shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)] animate-fade-up">
+      <div className="relative w-full md:max-w-4xl max-h-[94dvh] md:max-h-[90vh] overflow-y-auto overscroll-contain bg-background-50 rounded-t-2xl md:rounded-2xl shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)] animate-fade-up">
         {/* Cabecera con foto */}
         <div className="relative h-48 md:h-64 bg-background-100 overflow-hidden">
           <FotoReceta producto={rr.productoPrincipal} imagen={rr.receta.imagen} alt={titulo} />
@@ -378,6 +385,12 @@ function RecetaDetalle({
         </div>
 
         <div className="px-5 md:px-8 pt-5 pb-28 md:pb-8">
+          {adaptadaA && (
+            <p className="mb-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary-50 text-xs font-medium text-secondary-800">
+              <i className="ri-swap-line" aria-hidden="true"></i>
+              {t('recipes.adapted_to', { nombre: pickLang(adaptadaA, 'nombre', i18n.language) })}
+            </p>
+          )}
           <p className="text-sm md:text-base text-foreground-500 leading-relaxed mb-4 max-w-2xl">{receta.resumen}</p>
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-background-200/70">
             <MetaReceta r={receta} raciones={raciones} />
@@ -389,7 +402,7 @@ function RecetaDetalle({
                   type="button"
                   onClick={() => setRaciones((r) => Math.max(1, r - 1))}
                   disabled={raciones <= 1}
-                  aria-label="−"
+                  aria-label={t('recipes.less_serving')}
                   className="w-9 h-9 flex items-center justify-center text-foreground-600 hover:text-foreground-950 disabled:opacity-30 cursor-pointer"
                 >
                   <i className="ri-subtract-line"></i>
@@ -399,7 +412,7 @@ function RecetaDetalle({
                   type="button"
                   onClick={() => setRaciones((r) => Math.min(12, r + 1))}
                   disabled={raciones >= 12}
-                  aria-label="+"
+                  aria-label={t('recipes.more_serving')}
                   className="w-9 h-9 flex items-center justify-center text-foreground-600 hover:text-foreground-950 disabled:opacity-30 cursor-pointer"
                 >
                   <i className="ri-add-line"></i>
@@ -532,7 +545,7 @@ function RecetaDetalle({
         </div>
 
         {/* Comprar: móvil, fijo abajo */}
-        <div className="md:hidden sticky bottom-0 left-0 right-0 px-4 py-3 bg-background-50/95 backdrop-blur-md border-t border-background-200/70">
+        <div className="md:hidden sticky bottom-0 left-0 right-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-background-50/95 backdrop-blur-md border-t border-background-200/70">
           <CompraRecetaBoton
             enCesta={enCesta.length}
             importe={rr.importeTotal}
@@ -603,6 +616,25 @@ function CompraRecetaBoton({
   );
 }
 
+/** La receta de la casa con otro pescado como ingrediente principal
+ *  («Besugo al horno» hecha con corvina): mismo peso si los dos se venden al
+ *  kilo; si no, una pieza por persona (o una sola si la pieza es cara). */
+function adaptarReceta(r: Receta, p: Producto, porNombre: Map<string, Producto>): Receta {
+  const i = r.pescaderia.findIndex((x) => x.principal);
+  if (i < 0) return r;
+  const ing = r.pescaderia[i];
+  if (ing.alternativas.some((a) => normalizeSearch(a.nombre) === normalizeSearch(p.nombre_es))) return r;
+  const base = ing.alternativas[0];
+  const baseProducto = base ? porNombre.get(normalizeSearch(base.nombre).replace(/\s+/g, ' ').trim()) : undefined;
+  const pUd = esPorUnidad(p.precio);
+  const baseUd = baseProducto ? esPorUnidad(baseProducto.precio) : false;
+  const cantidad = pUd === baseUd && base ? base.cantidad : pUd ? (precioDeTexto(p.precio) >= 25 ? 1 : RACIONES_BASE) : 1;
+  const pescaderia = r.pescaderia.map((x, n) =>
+    n === i ? { ...x, texto: p.nombre_es, alternativas: [{ nombre: p.nombre_es, cantidad }] } : x,
+  );
+  return { ...r, pescaderia };
+}
+
 /* ------------------------------------------------------------------ */
 /*  Página                                                            */
 /* ------------------------------------------------------------------ */
@@ -630,45 +662,42 @@ export default function RecetasPage() {
   );
 
   // Con lo elegido en «¿Qué pescado tienes?»: cuántos de los elegidos usa
-  // cada receta (directo, por sus ingredientes) y si alguna técnica de su
-  // familia la recomienda (indirecto: corvina → besugo al horno).
+  // cada receta (directo, por sus ingredientes, 10) y si alguna técnica que
+  // vale para ese producto la recomienda (indirecto: corvina → besugo al horno, 1).
   const porPescado = useMemo(() => {
     const elegidos = productos.filter((p) => seleccion.includes(p.id));
+    const recomendadas = elegidos.map((p) => {
+      const fam = familiaDe(p.nombre_es);
+      return new Set(fam ? tecnicasPara(fam, p.nombre_es).map((tec) => tec.receta) : []);
+    });
     const mapa = new Map<string, number>();
     for (const rr of resueltas) {
       const nombres = new Set(rr.receta.pescaderia.flatMap((i) => i.alternativas.map((a) => normalizeSearch(a.nombre))));
       let puntos = 0;
-      for (const p of elegidos) {
+      elegidos.forEach((p, i) => {
         if (nombres.has(normalizeSearch(p.nombre_es))) puntos += 10;
-        else if (familiaDe(p.nombre_es)?.tecnicas.some((tec) => tec.receta === rr.receta.id)) puntos += 1;
-      }
+        else if (recomendadas[i].has(rr.receta.id)) puntos += 1;
+      });
       mapa.set(rr.receta.id, puntos);
     }
     return mapa;
   }, [productos, seleccion, resueltas]);
 
+  // Para ordenar: lo de casa suma menos que el pescado, pero lo más aprovechado, antes.
   const afinidad = useMemo(() => {
-    const elegidos = productos.filter((p) => seleccion.includes(p.id));
     const mapa = new Map<string, number>();
     for (const rr of resueltas) {
-      const nombres = new Set(rr.receta.pescaderia.flatMap((i) => i.alternativas.map((a) => normalizeSearch(a.nombre))));
-      let puntos = 0;
-      for (const p of elegidos) {
-        if (nombres.has(normalizeSearch(p.nombre_es))) puntos += 10;
-        else if (familiaDe(p.nombre_es)?.tecnicas.some((tec) => tec.receta === rr.receta.id)) puntos += 1;
-      }
-      // Lo de casa suma menos que el pescado, pero ordena: más aprovechado, antes.
-      if (casa.length) puntos += casaQueUsa(rr.receta, casa).length * 2;
-      mapa.set(rr.receta.id, puntos);
+      const extra = casa.length ? casaQueUsa(rr.receta, casa).length * 2 : 0;
+      mapa.set(rr.receta.id, (porPescado.get(rr.receta.id) ?? 0) + extra);
     }
     return mapa;
-  }, [productos, seleccion, casa, resueltas]);
+  }, [porPescado, casa, resueltas]);
 
   // Lo de casa que no lleva ninguna receta («kiwi»): se avisa y no filtra.
   const casaSinUso = useMemo(() => casa.filter((id) => !recetas.some((r) => casaQueUsa(r, [id]).length)), [casa, recetas]);
 
   const filtradas = useMemo(() => {
-    const q = normalizeSearch(busqueda.trim());
+    const variantes = variantesBusqueda(busqueda);
     return resueltas.filter((rr) => {
       const r = rr.receta;
       if (ocasion !== 'todas' && !r.ocasiones.includes(ocasion)) return false;
@@ -679,11 +708,11 @@ export default function RecetasPage() {
       // con solo cosas de casa, las que usan alguna.
       if (seleccion.length > 0 && !porPescado.get(r.id)) return false;
       if (casa.length > casaSinUso.length && !afinidad.get(r.id)) return false;
-      if (q) {
+      if (variantes.length) {
         const texto = normalizeSearch(
           [r.titulo, r.titulo_eu, r.resumen, ...r.pescaderia.map((p) => p.texto), ...rr.ingredientes.map((i) => i.producto?.nombre_es ?? '')].join(' '),
         );
-        if (!texto.includes(q)) return false;
+        if (!variantes.some((v) => texto.includes(v))) return false;
       }
       return true;
     }).sort((a, b) => (afinidad.get(b.receta.id) ?? 0) - (afinidad.get(a.receta.id) ?? 0));
@@ -710,23 +739,44 @@ export default function RecetasPage() {
   }, [loading, setSearchParams]);
 
   const idAbierta = searchParams.get('receta');
+  const idCon = searchParams.get('con');
+  const adaptadaA = useMemo(() => (idCon ? productos.find((p) => p.id === idCon) ?? null : null), [idCon, productos]);
   const abierta = useMemo(() => {
     const curada = recetas.find((r) => r.id === idAbierta);
-    if (curada || !esIdTecnica(idAbierta)) return curada ?? null;
+    if (curada) return adaptadaA ? adaptarReceta(curada, adaptadaA, porNombre) : curada;
+    if (!esIdTecnica(idAbierta)) return null;
     const r = recetaDeTecnica(idAbierta, productos);
     return r && i18n.language.startsWith('eu') ? recetaDeTecnicaEu(r) : r;
-  }, [recetas, idAbierta, productos, i18n.language]);
+  }, [recetas, idAbierta, adaptadaA, porNombre, productos, i18n.language]);
 
-  const abrir = (id: string) =>
+  // Abierta desde la página, cerrar = volver atrás (así el botón «atrás» del
+  // móvil no la reabre); si se llegó por enlace, se quita de la URL.
+  const navigate = useNavigate();
+  const abiertaAqui = useRef(false);
+  const abrir = (id: string, con?: string) => {
+    abiertaAqui.current = true;
     setSearchParams((prev) => {
       prev.set('receta', id);
+      if (con) prev.set('con', con);
+      else prev.delete('con');
       return prev;
     });
-  const cerrar = () =>
-    setSearchParams((prev) => {
-      prev.delete('receta');
-      return prev;
-    });
+  };
+  const cerrar = () => {
+    if (abiertaAqui.current) {
+      abiertaAqui.current = false;
+      navigate(-1);
+      return;
+    }
+    setSearchParams(
+      (prev) => {
+        prev.delete('receta');
+        prev.delete('con');
+        return prev;
+      },
+      { replace: true },
+    );
+  };
 
   const limpiar = () => {
     setOcasion('todas');
@@ -918,7 +968,9 @@ export default function RecetasPage() {
       </main>
       <Footer />
 
-      {abierta && <RecetaDetalle key={abierta.id} receta={abierta} porNombre={porNombre} casa={casa} onClose={cerrar} />}
+      {abierta && (
+        <RecetaDetalle key={`${abierta.id}-${idCon ?? ''}`} receta={abierta} porNombre={porNombre} casa={casa} adaptadaA={adaptadaA} onClose={cerrar} />
+      )}
     </>
   );
 }

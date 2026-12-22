@@ -1200,7 +1200,10 @@ const common = {
   "recipes.how_1": "Aukeratu arraina",
   "recipes.how_2": "Ikusi nola prestatu",
   "recipes.how_3": "Eraman prestatuta",
-  "recipes.home_more": "Idatzi beste zerbait bilatzailean",
+  "recipes.generic_hint": "Aukeratu arraina beheko argazkietan edo idatzi bere izena: legatza, txirlak…",
+  "recipes.less_serving": "Errazio bat gutxiago",
+  "recipes.more_serving": "Errazio bat gehiago",
+  "recipes.adapted_to": "Egokitua: {{nombre}}",
 };
 
 export default common;

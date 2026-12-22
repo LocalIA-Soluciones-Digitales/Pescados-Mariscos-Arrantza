@@ -65,7 +65,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['horno'],
     pescaderia: [
       {
-        texto: 'Besugo (1 pieza de 1,5–2 kg)',
+        texto: 'Besugo entero (unos 400 g por persona)',
         principal: true,
         preparacion: 'oven_ready',
         alternativas: [
@@ -221,7 +221,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['horno'],
     pescaderia: [
       {
-        texto: 'Rodaballo entero (unos 2 kg)',
+        texto: 'Rodaballo entero (unos 500 g por persona)',
         principal: true,
         preparacion: 'cleaned',
         alternativas: [
@@ -797,7 +797,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['sin_espinas'],
     pescaderia: [
       {
-        texto: 'Bogavante (2 piezas de unos 600 g)',
+        texto: 'Bogavante (unos 300 g por persona)',
         principal: true,
         alternativas: [
           { nombre: 'Bogavante del País', cantidad: 1.2 },
@@ -870,7 +870,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['sin_espinas'],
     pescaderia: [
       {
-        texto: 'Buey de mar (2 piezas de 1 kg)',
+        texto: 'Buey de mar (unos 500 g por persona)',
         principal: true,
         alternativas: [
           { nombre: 'Buey', cantidad: 2 },

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Producto } from '@/types/producto';
 import { escalarCantidad, indexarProductos, ordenarRecomendadas, resolverReceta, type Receta } from './recetas';
 import { RECETAS } from '@/pages/recetas/recetas.data';
+import { escalarLinea } from './despensa';
+import { familiaDe, tecnicasPara, variantesBusqueda } from './recetasIdeas';
 
 const prod = (nombre_es: string, precio: string, disponible = true, extra: Partial<Producto> = {}): Producto =>
   ({ id: nombre_es, nombre_es, precio, disponible, visible_web: true, destacado: false, ...extra }) as Producto;
@@ -90,5 +92,40 @@ describe('recetario', () => {
       expect(r.pasos.length, r.id).toBeGreaterThan(2);
       expect(r.despensa.length, r.id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('escalarLinea', () => {
+  it('concuerda nombre y adjetivos al cambiar raciones', () => {
+    expect(escalarLinea('2 tomates maduros', 1)).toBe('1 tomate maduro');
+    expect(escalarLinea('1 pimiento verde', 12)).toBe('3 pimientos verdes');
+    expect(escalarLinea('3 patatas medianas y 1 cebolla', 1)).toBe('1 patata mediana y 1 cebolla');
+    expect(escalarLinea('4 lenguados o gallos', 1)).toBe('1 lenguado o gallo');
+    expect(escalarLinea('1 cucharada de harina', 8)).toBe('2 cucharadas de harina');
+  });
+  it('pasa a kilos y litros desde 1000', () => {
+    expect(escalarLinea('400 g de arroz bomba', 12)).toBe('1,2 kg de arroz bomba');
+    expect(escalarLinea('500 ml de caldo', 12)).toBe('1,5 l de caldo');
+    expect(escalarLinea('Aceite de oliva y sal', 7)).toBe('Aceite de oliva y sal');
+  });
+});
+
+describe('búsqueda e ideas', () => {
+  it('entiende cómo lo escribe la gente', () => {
+    expect(variantesBusqueda('bacalao')).toContain('bakalao');
+    expect(variantesBusqueda('Chipirones')).toContain('txipiron');
+    expect(variantesBusqueda('gambas')).toContain('gamba');
+  });
+  it('cada producto recibe solo sus técnicas', () => {
+    const tec = (n: string) => {
+      const f = familiaDe(n);
+      return f ? tecnicasPara(f, n).map((t) => t.id) : [];
+    };
+    expect(tec('Langostino Vivo')).not.toContain('plancha-grande');
+    expect(tec('Carabinero')).toContain('plancha-grande');
+    expect(tec('Ostra')).not.toContain('gratinar');
+    expect(tec('Pulpo')).not.toContain('tinta');
+    expect(tec('Cabeza Congrio')).toEqual(['sopa']);
+    expect(familiaDe('Tarro de Tinta')).toBeNull();
   });
 });
