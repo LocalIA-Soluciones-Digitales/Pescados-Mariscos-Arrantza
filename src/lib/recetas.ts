@@ -10,6 +10,8 @@ const clave = (nombre: string) => normalizeSearch(nombre).replace(/\s+/g, ' ').t
 
 export type Ocasion = 'diario' | 'finde' | 'fiesta';
 export type Dificultad = 'facil' | 'media' | 'elaborada';
+/** Etiquetas para el cliente: «Sin espinas» (también para niños) y «Al horno». */
+export type Etiqueta = 'sin_espinas' | 'horno';
 /** Mismas claves que la preparación de la cesta (cart.prep_*). */
 export type Preparacion = 'whole' | 'cleaned' | 'filleted' | 'steaks' | 'butterflied' | 'oven_ready';
 
@@ -47,6 +49,7 @@ export interface Receta {
   consejo: string;
   /** Foto del plato (en public/recetas/). Sin ella, la del producto principal. */
   imagen?: string;
+  etiquetas?: Etiqueta[];
 }
 
 export interface RecetaTextos { resumen: string; temporada?: string; pescaderia: string[]; despensa: string[]; pasos: string[]; consejo: string; }

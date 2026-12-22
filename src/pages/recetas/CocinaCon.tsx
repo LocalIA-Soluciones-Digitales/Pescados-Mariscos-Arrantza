@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeSearch, pickLang, type Producto } from '@/types/producto';
 import { esDelMar, familiaDe, tecnicasPara, type Familia, type Tecnica } from '@/lib/recetasIdeas';
 import { PASOS_TECNICA } from '@/lib/recetasIdeasPasos';
 import { DESPENSA_VOCAB, buscarEnDespensa, casaEnTexto, idLibre, nombreDeCasa, type IngredienteCasa } from '@/lib/despensa';
-import { idTecnica } from './recetaDeTecnica';
+import { fotoTecnica, idTecnica } from './recetaDeTecnica';
+import { RECETAS } from './recetas.data';
 import { pasoCantidad } from '@/lib/unidadVenta';
 import { useCart } from '@/hooks/useCart';
 
@@ -16,6 +17,21 @@ import { useCart } from '@/hooks/useCart';
 /* ------------------------------------------------------------------ */
 
 const MAX_SUGERENCIAS = 7;
+/** Fichas que se ven de cada grupo antes de «Ver todos» (móvil / escritorio). */
+const VISIBLES_MOVIL = 6;
+const VISIBLES = 12;
+
+/** Grupos del selector con fotos, en el orden en que los busca la gente. */
+const GRUPOS: { id: string; familias: string[] }[] = [
+  { id: 'blanco', familias: ['merluza', 'blanco-entero', 'plano', 'rape', 'kokotxa'] },
+  { id: 'marisco', familias: ['crustaceo', 'bivalvo', 'concha', 'cangrejo', 'cocido'] },
+  { id: 'cefalopodo', familias: ['cefalopodo'] },
+  { id: 'azul', familias: ['azul', 'azul-grande'] },
+  { id: 'listo', familias: ['listo'] },
+];
+
+/** Foto del plato de cada receta de la casa, para las tarjetas de técnica. */
+const FOTO_RECETA = new Map(RECETAS.filter((r) => r.imagen).map((r) => [r.id, r.imagen as string]));
 /** Lo que más gente tiene en casa: atajo para marcarlo de un toque. */
 const CASA_RAPIDO = ['ajo', 'cebolla', 'patata', 'tomate', 'pimiento-verde', 'huevo', 'limon', 'arroz', 'perejil', 'vino'];
 
@@ -23,7 +39,6 @@ type Sugerencia = { tipo: 'producto'; p: Producto } | { tipo: 'casa'; v: Ingredi
 
 export default function CocinaCon({
   productos,
-  mostrador,
   seleccion,
   casa,
   onChange,
@@ -32,7 +47,6 @@ export default function CocinaCon({
   casaSinUso,
 }: {
   productos: Producto[];
-  mostrador: Producto[];
   seleccion: string[];
   casa: string[];
   onChange: (ids: string[]) => void;
@@ -85,9 +99,21 @@ export default function CocinaCon({
     setAbierto(false);
     inputRef.current?.focus();
   };
+  // Al elegir un pescado, se baja a sus ideas (en el móvil quedan debajo).
+  const [irA, setIrA] = useState<string | null>(null);
+  useEffect(() => {
+    if (!irA) return;
+    const id = window.setTimeout(() => {
+      document.getElementById(`ideas-${irA}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setIrA(null);
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [irA]);
+
   const elegir = (s: Sugerencia) => {
     if (s.tipo === 'producto') {
       if (!seleccion.includes(s.p.id)) onChange([...seleccion, s.p.id]);
+      setIrA(s.p.id);
     } else {
       const id = s.tipo === 'casa' ? s.v.id : idLibre(s.texto);
       if (!casa.includes(id)) onChangeCasa([...casa, id]);
@@ -97,6 +123,13 @@ export default function CocinaCon({
   const quitar = (id: string) => onChange(seleccion.filter((x) => x !== id));
   const quitarCasa = (id: string) => onChangeCasa(casa.filter((x) => x !== id));
   const toggleCasa = (id: string) => (casa.includes(id) ? quitarCasa(id) : onChangeCasa([...casa, id]));
+  const togglePescado = (p: Producto) => {
+    if (seleccion.includes(p.id)) quitar(p.id);
+    else {
+      onChange([...seleccion, p.id]);
+      setIrA(p.id);
+    }
+  };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
@@ -119,7 +152,6 @@ export default function CocinaCon({
   const nombre = (p: Producto) => pickLang(p, 'nombre', i18n.language);
   const nombreCasa = (v: IngredienteCasa) => (eu ? v.eu : v.es);
   const nombreIdCasa = (id: string) => nombreDeCasa(id, eu);
-  const sugeridosMostrador = mostrador.filter((p) => !seleccion.includes(p.id)).slice(0, 12);
   const hayAlgo = elegidos.length > 0 || casa.length > 0;
 
   return (
@@ -246,26 +278,14 @@ export default function CocinaCon({
             </p>
           )}
 
-          {/* Atajos: del mostrador y de casa */}
-          <div className="mt-4 space-y-3">
-            {sugeridosMostrador.length > 0 && (
-              <FilaAtajos titulo={t('recipes.counter_label')}>
-                {sugeridosMostrador.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => elegir({ tipo: 'producto', p })}
-                    className="shrink-0 inline-flex items-center gap-1.5 h-8 pl-1 pr-3 rounded-full border border-background-200 bg-background-50 text-[13px] text-foreground-700 hover:border-foreground-300 hover:text-foreground-950 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <span className="w-6 h-6 rounded-full overflow-hidden bg-background-100 shrink-0">
-                      {p.imagen_url && <img src={p.imagen_url} alt="" className="w-full h-full object-cover" loading="lazy" />}
-                    </span>
-                    <i className="ri-add-line text-foreground-400" aria-hidden="true"></i>
-                    {nombre(p)}
-                  </button>
-                ))}
-              </FilaAtajos>
-            )}
+        </div>
+
+        {/* Elige tu pescado, con fotos */}
+        <ElegirPescado productos={delMar} seleccion={seleccion} onToggle={togglePescado} />
+
+        <div className="max-w-3xl mx-auto mt-8">
+          {/* De casa */}
+          <div>
             <FilaAtajos titulo={t('recipes.home_label')}>
               {CASA_RAPIDO.map((id) => {
                 const v = DESPENSA_VOCAB.find((x) => x.id === id);
@@ -301,7 +321,7 @@ export default function CocinaCon({
               const enCesta = isInCart(p.id);
               const tecnicas = ordenarPorCasa(fam, p.nombre_es, casa, eu);
               return (
-                <div key={p.id} className="rounded-2xl border border-background-200/80 bg-white overflow-hidden">
+                <div key={p.id} id={`ideas-${p.id}`} className="scroll-mt-36 md:scroll-mt-40 rounded-2xl border border-background-200/80 bg-white overflow-hidden">
                   <div className="flex items-center gap-4 px-4 md:px-6 py-4 border-b border-background-200/70 bg-background-50">
                     <div className="w-14 h-14 rounded-lg overflow-hidden bg-background-100 shrink-0">
                       {p.imagen_url && <img src={p.imagen_url} alt="" className="w-full h-full object-cover" />}
@@ -336,6 +356,8 @@ export default function CocinaCon({
                         tec={tec}
                         usa={usa}
                         eu={eu}
+                        foto={(tec.receta && FOTO_RECETA.get(tec.receta)) || fotoTecnica(fam.id, tec.id) || p.imagen_url || undefined}
+                        fotoEsProducto={!((tec.receta && FOTO_RECETA.get(tec.receta)) || fotoTecnica(fam.id, tec.id))}
                         onAbrir={() => onAbrirReceta(tec.receta ?? idTecnica(fam.id, tec.id, p.id))}
                       />
                     ))}
@@ -367,15 +389,45 @@ function ordenarPorCasa(fam: Familia, nombreProducto: string, casa: string[], eu
     .map(({ tec, usa }) => ({ tec, usa }));
 }
 
-function TecnicaCard({ tec, usa, eu, onAbrir }: { tec: Tecnica; usa: string[]; eu: boolean; onAbrir: () => void }) {
+function TecnicaCard({
+  tec,
+  usa,
+  eu,
+  foto,
+  fotoEsProducto,
+  onAbrir,
+}: {
+  tec: Tecnica;
+  usa: string[];
+  eu: boolean;
+  foto?: string;
+  /** Sin foto del plato, la del pescado: se ve más pequeña y apagada. */
+  fotoEsProducto: boolean;
+  onAbrir: () => void;
+}) {
   const { t } = useTranslation();
   const nombresUsa = usa.map((id) => nombreDeCasa(id, eu).toLowerCase());
   return (
     <button
       type="button"
       onClick={onAbrir}
-      className={`group text-left p-4 md:p-5 flex flex-col h-full hover:bg-background-50 transition-colors cursor-pointer ${usa.length ? 'bg-secondary-50/40' : ''}`}
+      className={`group text-left p-3 sm:p-4 md:p-5 flex sm:flex-col gap-3 sm:gap-0 h-full hover:bg-background-50 transition-colors cursor-pointer ${usa.length ? 'bg-secondary-50/40' : ''}`}
     >
+      <div className="w-24 h-24 sm:w-full sm:h-auto sm:aspect-[4/3] sm:mb-3 shrink-0 rounded-lg overflow-hidden bg-background-100">
+        {foto ? (
+          <img
+            src={foto}
+            alt=""
+            loading="lazy"
+            className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${fotoEsProducto ? 'saturate-[0.85]' : ''}`}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-foreground-300">
+            <i className="ri-restaurant-line text-2xl" aria-hidden="true"></i>
+          </div>
+        )}
+      </div>
+      <div className="flex-1 min-w-0 flex flex-col">
       <div className="flex items-baseline justify-between gap-2 mb-1.5">
         <h4 className="text-[15px] font-semibold text-foreground-950 leading-snug">{eu ? tec.nombre_eu : tec.nombre}</h4>
         <span className="text-xs text-foreground-400 whitespace-nowrap">
@@ -389,7 +441,7 @@ function TecnicaCard({ tec, usa, eu, onAbrir }: { tec: Tecnica; usa: string[]; e
           {t('recipes.uses_yours', { lista: nombresUsa.join(', ') })}
         </p>
       )}
-      <p className="text-[13px] text-foreground-600 leading-relaxed mb-3">{eu ? tec.como_eu : tec.como}</p>
+      <p className="text-[13px] text-foreground-600 leading-relaxed mb-2 sm:mb-3 line-clamp-2 sm:line-clamp-none">{eu ? tec.como_eu : tec.como}</p>
       <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2">
         {tec.pedir && (
           <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-secondary-50 text-[11px] text-secondary-800">
@@ -401,6 +453,7 @@ function TecnicaCard({ tec, usa, eu, onAbrir }: { tec: Tecnica; usa: string[]; e
           {t('recipes.full_recipe')}
           <i className="ri-arrow-right-line" aria-hidden="true"></i>
         </span>
+      </div>
       </div>
     </button>
   );
@@ -428,5 +481,119 @@ function BotonQuitar({ etiqueta, onClick, claro = false }: { etiqueta: string; o
     >
       <i className="ri-close-line"></i>
     </button>
+  );
+}
+
+/** Selector con fotos: grupos (blanco, marisco…) y las fichas de cada uno,
+ *  primero lo que hay hoy. Tocar una ficha la elige o la quita. */
+function ElegirPescado({ productos, seleccion, onToggle }: { productos: Producto[]; seleccion: string[]; onToggle: (p: Producto) => void }) {
+  const { t, i18n } = useTranslation();
+  const [grupo, setGrupo] = useState(GRUPOS[0].id);
+  const [todos, setTodos] = useState(false);
+
+  const porGrupo = useMemo(() => {
+    const mapa = new Map<string, Producto[]>();
+    for (const g of GRUPOS) {
+      const lista = productos
+        .filter((p) => g.familias.includes(familiaDe(p.nombre_es)?.id ?? ''))
+        .sort((a, b) => Number(b.disponible) - Number(a.disponible) || Number(Boolean(b.destacado)) - Number(Boolean(a.destacado)) || a.nombre_es.localeCompare(b.nombre_es, 'es'));
+      mapa.set(g.id, lista);
+    }
+    return mapa;
+  }, [productos]);
+
+  const lista = porGrupo.get(grupo) ?? [];
+  if (!productos.length) return null;
+  const hayMasEscritorio = lista.length > VISIBLES;
+  const hayMasMovil = lista.length > VISIBLES_MOVIL;
+
+  return (
+    <div className="mt-8 md:mt-10">
+      <div className="text-center mb-4">
+        <h2 className="text-xl md:text-2xl font-heading font-semibold text-foreground-950">{t('recipes.pick_title')}</h2>
+        <p className="text-xs md:text-sm text-foreground-500 mt-1">{t('recipes.pick_hint')}</p>
+      </div>
+      <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:justify-center mb-4" role="tablist">
+        {GRUPOS.map((g) => {
+          const n = (porGrupo.get(g.id) ?? []).filter((p) => p.disponible).length;
+          if (!(porGrupo.get(g.id) ?? []).length) return null;
+          const activo = g.id === grupo;
+          return (
+            <button
+              key={g.id}
+              type="button"
+              role="tab"
+              aria-selected={activo}
+              onClick={() => {
+                setGrupo(g.id);
+                setTodos(false);
+              }}
+              className={`shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-full text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                activo ? 'bg-primary-500 text-background-50' : 'bg-background-100 text-foreground-600 hover:text-foreground-950'
+              }`}
+            >
+              {t(`recipes.group_${g.id}`)}
+              {n > 0 && <span className={`text-xs tabular-nums ${activo ? 'text-background-50/70' : 'text-foreground-400'}`}>{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <ul className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 md:gap-4">
+        {lista.map((p, i) => {
+          const elegido = seleccion.includes(p.id);
+          const oculto = !todos && (i >= VISIBLES ? 'hidden' : i >= VISIBLES_MOVIL ? 'hidden sm:block' : '');
+          return (
+            <li key={p.id} className={oculto || ''}>
+              <button
+                type="button"
+                onClick={() => onToggle(p)}
+                aria-pressed={elegido}
+                className="group w-full text-left cursor-pointer"
+              >
+                <span
+                  className={`relative block aspect-square rounded-xl overflow-hidden bg-background-100 transition-all ${
+                    elegido ? 'ring-[3px] ring-primary-500 ring-offset-2 ring-offset-background-50' : 'group-hover:-translate-y-0.5 group-hover:shadow-md'
+                  }`}
+                >
+                  {p.imagen_url ? (
+                    <img
+                      src={p.imagen_url}
+                      alt=""
+                      loading="lazy"
+                      className={`w-full h-full ${p.foto_completa ? 'object-contain p-1.5' : 'object-cover'} ${p.disponible ? '' : 'grayscale opacity-60'}`}
+                    />
+                  ) : (
+                    <span className="w-full h-full flex items-center justify-center text-foreground-300">
+                      <i className="ri-restaurant-line text-2xl" aria-hidden="true"></i>
+                    </span>
+                  )}
+                  {elegido && (
+                    <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-primary-500 text-background-50 flex items-center justify-center shadow">
+                      <i className="ri-check-line text-sm" aria-hidden="true"></i>
+                    </span>
+                  )}
+                </span>
+                <span className="block mt-1.5 text-[12px] md:text-[13px] font-medium leading-tight text-foreground-900 line-clamp-2">
+                  {pickLang(p, 'nombre', i18n.language)}
+                </span>
+                {!p.disponible && <span className="block text-[11px] text-foreground-400">{t('recipes.not_today')}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {(hayMasMovil || hayMasEscritorio) && (
+        <div className={`text-center mt-4 ${hayMasEscritorio ? '' : 'sm:hidden'}`}>
+          <button
+            type="button"
+            onClick={() => setTodos((v) => !v)}
+            className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full border border-background-200 text-sm font-medium text-foreground-700 hover:border-foreground-300 hover:text-foreground-950 cursor-pointer"
+          >
+            {todos ? t('recipes.see_less') : t('recipes.see_all', { n: lista.length })}
+            <i className={todos ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'} aria-hidden="true"></i>
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

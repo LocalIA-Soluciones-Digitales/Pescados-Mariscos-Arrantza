@@ -62,6 +62,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'media',
     ocasiones: ['fiesta'],
     tipo: 'pescado',
+    etiquetas: ['horno'],
     pescaderia: [
       {
         texto: 'Besugo (1 pieza de 1,5–2 kg)',
@@ -103,6 +104,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'media',
     ocasiones: ['finde', 'fiesta'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Lomo de bakalao desalado',
@@ -134,6 +136,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'elaborada',
     ocasiones: ['finde', 'fiesta'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Txipirones',
@@ -177,6 +180,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'media',
     ocasiones: ['fiesta'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Kokotxas',
@@ -214,6 +218,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'media',
     ocasiones: ['finde', 'fiesta'],
     tipo: 'pescado',
+    etiquetas: ['horno'],
     pescaderia: [
       {
         texto: 'Rodaballo entero (unos 2 kg)',
@@ -250,6 +255,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['finde', 'fiesta'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Pulpo',
@@ -286,6 +292,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['finde', 'fiesta'],
     tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Almejas',
@@ -325,6 +332,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['diario'],
     tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Mejillones',
@@ -359,6 +367,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['diario', 'fiesta'],
     tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Langostinos',
@@ -395,6 +404,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'media',
     ocasiones: ['fiesta'],
     tipo: 'marisco',
+    etiquetas: ['sin_espinas', 'horno'],
     pescaderia: [
       {
         texto: 'Carne de txangurro',
@@ -433,6 +443,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['diario'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     temporada: 'El bonito del Norte llega de junio a octubre.',
     pescaderia: [
       {
@@ -471,6 +482,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'media',
     ocasiones: ['fiesta'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Cola de rape limpia',
@@ -508,6 +520,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['diario'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Anchoas abiertas en librito',
@@ -540,6 +553,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['finde', 'fiesta'],
     tipo: 'pescado',
+    etiquetas: ['horno'],
     pescaderia: [
       {
         texto: 'Lubina entera, limpia y con escamas',
@@ -576,6 +590,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'media',
     ocasiones: ['fiesta', 'finde'],
     tipo: 'pescado',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Cabeza de congrio (para el caldo)',
@@ -632,6 +647,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['finde', 'fiesta'],
     tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Langostino cocido',
@@ -675,6 +691,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['fiesta'],
     tipo: 'marisco',
+    etiquetas: ['sin_espinas', 'horno'],
     pescaderia: [
       {
         texto: 'Vieiras en su concha',
@@ -707,6 +724,7 @@ export const RECETAS: Receta[] = [
     dificultad: 'facil',
     ocasiones: ['diario', 'finde'],
     tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
     pescaderia: [
       {
         texto: 'Gambas peladas',
@@ -766,5 +784,184 @@ export const RECETAS: Receta[] = [
       'Sirve el pescado con el refrito por encima.',
     ],
     consejo: 'Te lo abrimos y le quitamos la espina central: en casa, directo a la plancha.',
+  },
+  {
+    id: 'arroz-caldoso-bogavante',
+    titulo: 'Arroz caldoso con bogavante',
+    titulo_eu: 'Arroz saldatsua otarrainarekin',
+    resumen: 'Sofrito lento, buen caldo y el bogavante troceado encima. Se sirve al momento, meloso y con cuchara.',
+    minutos: 60,
+    dificultad: 'media',
+    ocasiones: ['finde', 'fiesta'],
+    tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
+    pescaderia: [
+      {
+        texto: 'Bogavante (2 piezas de unos 600 g)',
+        principal: true,
+        alternativas: [
+          { nombre: 'Bogavante del País', cantidad: 1.2 },
+          { nombre: 'Bogavante de Canadá', cantidad: 1.2 },
+        ],
+      },
+    ],
+    despensa: [
+      '400 g de arroz bomba',
+      '1,5 l de caldo de pescado',
+      '1 cebolla',
+      '1 pimiento',
+      '2 tomates',
+      '3 dientes de ajo',
+      '1 cucharadita de pimentón dulce',
+      '50 ml de brandy',
+      'Aceite de oliva virgen extra, sal y perejil',
+    ],
+    pasos: [
+      'Separa la cabeza del cuerpo del bogavante, corta la cola en rodajas por las juntas y casca un poco las pinzas. Guarda el jugo y el coral de la cabeza.',
+      'En una cazuela ancha con aceite, marca los trozos de bogavante con un poco de sal 1 minuto por cada lado y apártalos.',
+      'En el mismo aceite, pocha a fuego lento la cebolla, el pimiento y el ajo muy picados durante 15 minutos. Añade el tomate rallado y deja 10 minutos más.',
+      'Incorpora la cabeza partida, aplástala con la cuchara, echa el brandy y deja que se evapore. Añade el pimentón y remueve sin que se queme.',
+      'Echa el arroz, rehoga 1 minuto y vierte el caldo caliente. Cuece 15 minutos a fuego medio, removiendo de vez en cuando. Prueba de sal.',
+      'Añade el bogavante con su jugo y cuece 3–4 minutos más. Debe quedar caldoso: si espesa, añade un poco de caldo.',
+      'Deja reposar 2 minutos, espolvorea perejil y sirve en el momento, que el arroz sigue absorbiendo caldo.',
+    ],
+    consejo: 'Si no te animas a trocearlo vivo, dínoslo al recoger y te lo partimos en el momento. Y llévate cabezas de pescado para el caldo.',
+  },
+  {
+    id: 'percebes-cocidos',
+    titulo: 'Percebes cocidos',
+    titulo_eu: 'Lanperna egosiak',
+    resumen: 'Agua con mucha sal, una hoja de laurel y un minuto de hervor. Se sirven templados, envueltos en un paño.',
+    minutos: 10,
+    dificultad: 'facil',
+    ocasiones: ['fiesta'],
+    tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
+    pescaderia: [
+      {
+        texto: 'Percebes',
+        principal: true,
+        alternativas: [{ nombre: 'Percebe', cantidad: 0.6 }],
+      },
+    ],
+    despensa: [
+      '3 l de agua',
+      'Sal gruesa',
+      '1 hoja de laurel',
+    ],
+    pasos: [
+      'Pon el agua en una olla grande con 70 g de sal gruesa por litro, como el agua del mar, y la hoja de laurel.',
+      'Cuando hierva a borbotones, echa los percebes de golpe.',
+      'Espera a que el agua vuelva a hervir y cuenta 1 minuto. Ni uno más.',
+      'Escúrrelos y sírvelos enseguida, templados y envueltos en un paño de cocina para que no se enfríen.',
+      'Para comerlos, sujeta la uña, gira la piel del tallo y tira: sale la carne entera.',
+    ],
+    consejo: 'Elige percebes cortos y gruesos, con la uña bien formada: son los más sabrosos. Como entrante, unos 150 g por persona.',
+  },
+  {
+    id: 'buey-cocido',
+    titulo: 'Buey de mar cocido',
+    titulo_eu: 'Masera egosia',
+    resumen: 'Cocido en su punto, enfriado en agua con hielo y abierto en la mesa con mayonesa o una vinagreta.',
+    minutos: 30,
+    dificultad: 'facil',
+    ocasiones: ['finde', 'fiesta'],
+    tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
+    pescaderia: [
+      {
+        texto: 'Buey de mar (2 piezas de 1 kg)',
+        principal: true,
+        alternativas: [
+          { nombre: 'Buey', cantidad: 2 },
+          { nombre: 'Buey Cocido', cantidad: 2 },
+          { nombre: 'Centollo', cantidad: 2 },
+        ],
+      },
+    ],
+    despensa: [
+      'Sal gruesa',
+      '2 hojas de laurel',
+      'Hielo',
+      'Mayonesa o vinagreta de cebolleta y pimiento',
+    ],
+    pasos: [
+      'Si lo compras cocido, sáltate la cocción: solo tienes que abrirlo.',
+      'Pon el buey en una olla con agua fría que lo cubra, 70 g de sal gruesa por litro y el laurel. Empezando en frío no suelta las patas.',
+      'Cuenta desde que rompa a hervir: 15 minutos para una pieza de 1 kg y 4 minutos más por cada 250 g de más.',
+      'Sácalo y mételo en agua con hielo 5 minutos para cortar la cocción. Escúrrelo boca abajo.',
+      'Para abrirlo, quita las patas, mete los pulgares entre el caparazón y el cuerpo y separa. Retira las branquias, que no se comen.',
+      'Parte el cuerpo en dos, casca las pinzas con un mazo o el mango de un cuchillo y mezcla la crema del caparazón con un poco de vinagreta.',
+      'Sirve frío o templado con mayonesa o la vinagreta aparte.',
+    ],
+    consejo: 'Elige el buey que pese más de lo que aparenta: está lleno. Si no quieres cocer en casa, te lo damos ya cocido.',
+  },
+  {
+    id: 'carabineros-cigalas-plancha',
+    titulo: 'Carabineros y cigalas a la plancha',
+    titulo_eu: 'Karabineroak eta zigalak plantxan',
+    resumen: 'Plancha muy caliente, sal gruesa y poco tiempo. Lo mejor está en la cabeza: el jugo se chupa.',
+    minutos: 10,
+    dificultad: 'facil',
+    ocasiones: ['fiesta'],
+    tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
+    pescaderia: [
+      {
+        texto: 'Cigalas o carabineros',
+        principal: true,
+        alternativas: [
+          { nombre: 'Cigala', cantidad: 0.8 },
+          { nombre: 'Cola de Cigala', cantidad: 0.8 },
+          { nombre: 'Carabinero (congelado)', cantidad: 0.6 },
+        ],
+      },
+    ],
+    despensa: [
+      'Sal gruesa',
+      'Aceite de oliva virgen extra',
+    ],
+    pasos: [
+      'Si son congelados, descongélalos la noche anterior en la nevera sobre un colador y sécalos bien.',
+      'Calienta la plancha o una sartén grande hasta que humee y píntala con un poco de aceite.',
+      'Pon los carabineros y las cigalas sin amontonarlos y echa sal gruesa por encima. Si quieres, ábrelos antes a lo largo y ponlos con la carne hacia abajo.',
+      'Cocina 1–2 minutos por cada lado según el tamaño. Las colas de cigala, 1 minuto por lado.',
+      'Sirve al momento. Aprieta la cabeza al comerlos: ese jugo es lo mejor del plato.',
+    ],
+    consejo: 'No los cocines de más ni les quites la cabeza. Si nos lo pides, te los abrimos por la mitad para la plancha.',
+  },
+  {
+    id: 'ostras-al-natural',
+    titulo: 'Ostras al natural',
+    titulo_eu: 'Ostrak naturalean',
+    resumen: 'Recién abiertas, con su agua, unas gotas de limón o una vinagreta de chalota. Sin cocinar nada.',
+    minutos: 10,
+    dificultad: 'facil',
+    ocasiones: ['fiesta'],
+    tipo: 'marisco',
+    etiquetas: ['sin_espinas'],
+    pescaderia: [
+      {
+        texto: 'Ostras (3 por persona)',
+        principal: true,
+        alternativas: [{ nombre: 'Ostra', cantidad: 12 }],
+      },
+    ],
+    despensa: [
+      '2 limones',
+      '1 chalota',
+      '3 cucharadas de vinagre de vino tinto',
+      'Pimienta negra recién molida',
+      'Hielo picado o sal gruesa para servir',
+    ],
+    pasos: [
+      'Guarda las ostras en la nevera, con la parte plana hacia arriba y tapadas con un paño húmedo, hasta el momento de abrirlas.',
+      'Para la vinagreta, pica la chalota muy fina y mézclala con el vinagre y pimienta. Déjala reposar 10 minutos.',
+      'Envuelve la ostra en un paño doblado, con la parte plana arriba, y sujétala bien sobre la mesa.',
+      'Mete la punta del cuchillo de ostras por la bisagra y gira hasta que salte. Pasa la hoja por dentro de la concha de arriba para cortar el músculo, sin derramar el agua.',
+      'Suelta la ostra de la concha de abajo con el cuchillo y quita cualquier trocito de concha.',
+      'Sírvelas sobre hielo picado o sal gruesa, con limón y la vinagreta aparte.',
+    ],
+    consejo: 'Ábrelas justo antes de comer y no tires el agua: es su sabor. Si nunca lo has hecho, pásate y te enseñamos.',
   },
 ];

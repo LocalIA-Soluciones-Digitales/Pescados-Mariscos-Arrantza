@@ -3,8 +3,8 @@
 // las del recetario: raciones, despensa, pasos y botón de cesta.
 import type { Producto } from '@/types/producto';
 import { pickLang } from '@/types/producto';
-import type { Preparacion, Receta } from '@/lib/recetas';
-import { FAMILIAS } from '@/lib/recetasIdeas';
+import type { Etiqueta, Preparacion, Receta } from '@/lib/recetas';
+import { FAMILIAS, type Tecnica } from '@/lib/recetasIdeas';
 import { PASOS_TECNICA } from '@/lib/recetasIdeasPasos';
 
 /** Pescado para 4: kilos si se vende al peso, unidades si va por unidad.
@@ -53,6 +53,25 @@ const PREP_EU: Record<Preparacion, string> = {
   oven_ready: 'labean sartzeko prest',
 };
 
+/** Técnicas que ya tienen foto de plato en public/recetas/tecnicas/<familia>-<técnica>.jpg.
+ *  Al añadir una foto nueva, se apunta aquí su clave «familia/técnica». */
+const FOTOS_TECNICA = new Set<string>([]);
+
+export function fotoTecnica(familia: string, tecnica: string): string | undefined {
+  return FOTOS_TECNICA.has(`${familia}/${tecnica}`) ? `/recetas/tecnicas/${familia}-${tecnica}.jpg` : undefined;
+}
+
+/** Familias sin espinas (marisco, cefalópodos, lomos y tacos). */
+const SIN_ESPINAS = new Set(['listo', 'kokotxa', 'cocido', 'cangrejo', 'crustaceo', 'bivalvo', 'concha', 'cefalopodo', 'azul-grande', 'rape']);
+const AL_HORNO = new Set(['horno', 'sal', 'papillote', 'gratinar', 'txangurro']);
+
+export function etiquetasTecnica(familia: string, tec: Tecnica): Etiqueta[] {
+  const e: Etiqueta[] = [];
+  if (SIN_ESPINAS.has(familia) || tec.pedir === 'filleted') e.push('sin_espinas');
+  if (AL_HORNO.has(tec.id)) e.push('horno');
+  return e;
+}
+
 const PREFIJO = 'tec:';
 
 export function idTecnica(familia: string, tecnica: string, productoId: string): string {
@@ -91,6 +110,8 @@ export function recetaDeTecnica(id: string, productos: Producto[]): Receta | nul
     minutos: tec.minutos,
     dificultad: 'facil',
     ocasiones: ['diario'],
+    imagen: fotoTecnica(famId, tecId),
+    etiquetas: etiquetasTecnica(famId, tec),
     tipo: fam.id === 'bivalvo' || fam.id === 'concha' || fam.id === 'crustaceo' || fam.id === 'cangrejo' || fam.id === 'cocido' ? 'marisco' : 'pescado',
     pescaderia: [
       {

@@ -73,7 +73,7 @@ export const FAMILIAS: Familia[] = [
     nombre_eu: 'Idiskoa, txangurro txikia eta txangurroa',
     claves: ['buey', 'nekora', 'necora', 'centoll', 'txangurro', 'cangrejo'],
     tecnicas: [
-      { id: 'cocer', nombre: 'Cocido', nombre_eu: 'Egosia', minutos: 25, como: 'Agua con 70 g de sal por litro. Desde que rompe a hervir: unos 15 min por kilo (nécora, 5–6 min). Enfría en agua con hielo.', como_eu: 'Ura, litroko 70 g gatzarekin. Irakiten hasten denetik: 15 min inguru kiloko (txangurro txikia, 5–6 min). Hoztu izotz-uretan.' },
+      { id: 'cocer', receta: 'buey-cocido', nombre: 'Cocido', nombre_eu: 'Egosia', minutos: 25, como: 'Agua con 70 g de sal por litro. Desde que rompe a hervir: unos 15 min por kilo (nécora, 5–6 min). Enfría en agua con hielo.', como_eu: 'Ura, litroko 70 g gatzarekin. Irakiten hasten denetik: 15 min inguru kiloko (txangurro txikia, 5–6 min). Hoztu izotz-uretan.' },
       { id: 'txangurro', nombre: 'Txangurro gratinado', nombre_eu: 'Txangurro gratinatua', minutos: 45, como: 'Toda la carne con sofrito lento y un toque de brandy, en su concha, con pan rallado y grill.', como_eu: 'Haragi guztia sofrito motelarekin eta brandy ukitu batekin, bere oskolean, ogi birrinduarekin eta grillan.', receta: 'txangurro-donostiarra' },
       { id: 'salpicon', nombre: 'En salpicón', nombre_eu: 'Salpikoian', minutos: 20, como: 'La carne cocida con verduras picadas y vinagreta. Entrante fresco.', como_eu: 'Haragi egosia barazki txikituekin eta ozpin-olioarekin. Hasierako plater freskoa.', receta: 'salpicon-de-marisco' },
     ],
@@ -84,6 +84,8 @@ export const FAMILIAS: Familia[] = [
     nombre_eu: 'Ganbak, otarrainxkak eta zigalak',
     claves: ['langostino', 'gamba', 'gambon', 'cigala', 'carabinero', 'camaron', 'kiskilla', 'bogavante', 'langosta', 'santiagui'],
     tecnicas: [
+      { id: 'plancha-grande', solo: ['carabinero', 'cigala', 'langosta', 'bogavante'], receta: 'carabineros-cigalas-plancha', nombre: 'A la plancha', nombre_eu: 'Plantxan', minutos: 10, como: 'Plancha muy caliente, sal gorda y 2–3 minutos por lado. Lo mejor, el jugo de la cabeza.', como_eu: 'Plantxa oso beroa, gatz larria eta 2–3 minutu alde bakoitzeko. Onena, buruko zukua.' },
+      { id: 'arroz', solo: ['bogavante', 'langosta'], receta: 'arroz-caldoso-bogavante', nombre: 'Arroz caldoso', nombre_eu: 'Arroz saldatsua', minutos: 60, como: 'Sofrito con la cabeza, caldo de marisco y arroz; el bogavante troceado, en los últimos minutos.', como_eu: 'Buruarekin sofritoa, itsaski-salda eta arroza; otarraina zatituta, azken minutuetan.' },
       { id: 'plancha', nombre: 'A la plancha con sal gorda', nombre_eu: 'Plantxan gatz larriarekin', minutos: 10, como: 'Plancha humeante, sal gruesa y 1–2 minutos por lado, hasta que cambien de color.', como_eu: 'Plantxa ke-botatzen, gatz larria eta 1–2 minutu alde bakoitzeko, kolorea aldatu arte.', receta: 'langostinos-a-la-plancha' },
       { id: 'cocer', nombre: 'Cocidos', nombre_eu: 'Egosiak', minutos: 10, como: 'Agua con 60 g de sal por litro; al volver a hervir, 1–2 min (gamba) o 2–3 min (langostino grande). Corta con agua y hielo.', como_eu: 'Ura, litroko 60 g gatzarekin; berriro irakitean, 1–2 min (ganba) edo 2–3 min (otarrainxka handia). Moztu ur eta izotzarekin.' },
       { id: 'ajillo', nombre: 'Al ajillo', nombre_eu: 'Baratxuritan', minutos: 10, como: 'Pelados, en cazuelita con aceite, ajo laminado y guindilla. Un minuto y a la mesa.', como_eu: 'Zurituta, kazuela txikian olioarekin, baratxuri xerratuekin eta piperminarekin. Minutu bat eta mahaira.', receta: 'gambas-al-ajillo' },
@@ -108,9 +110,11 @@ export const FAMILIAS: Familia[] = [
     nombre_eu: 'Bieirak, zanburiñak eta ostrak',
     claves: ['vieira', 'zamburi', 'volandeira', 'bolandeira', 'ostra', 'erizo', 'percebe'],
     tecnicas: [
-      { id: 'gratinar', nombre: 'Gratinadas', nombre_eu: 'Gratinatuta', minutos: 30, como: 'Con cebolla pochada y pan rallado sobre la concha; grill a 220 °C, 8–10 minutos.', como_eu: 'Tipula gorrituarekin eta ogi birrinduarekin maskorraren gainean; grilla 220 °C-tan, 8–10 minutu.', receta: 'vieiras-gratinadas' },
-      { id: 'plancha', nombre: 'A la plancha', nombre_eu: 'Plantxan', minutos: 5, como: 'En su concha, con ajo, perejil y aceite, 2–3 minutos. No las pases.', como_eu: 'Bere maskorrean, baratxuri, perrexil eta olioarekin, 2–3 minutu. Ez pasatu.' },
-      { id: 'crudo', nombre: 'Al natural', nombre_eu: 'Naturalean', minutos: 5, como: 'Ostras y erizos, recién abiertos, con unas gotas de limón. Percebes: 1 minuto en agua hirviendo con sal.', como_eu: 'Ostrak eta itsas trikuak, ireki berriak, limoi tanta batzuekin. Lanperna: minutu bat ur irakinetan gatzarekin.' },
+      { id: 'percebes', solo: ['percebe'], receta: 'percebes-cocidos', nombre: 'Cocidos', nombre_eu: 'Egosiak', minutos: 10, como: 'Agua como la del mar y una hoja de laurel; al volver a hervir, 1 minuto. Se sirven templados.', como_eu: 'Itsasoko ura bezalakoa eta ereinotz hosto bat; berriro irakitean, minutu bat. Epel zerbitzatzen dira.' },
+      { id: 'ostras', solo: ['ostra'], receta: 'ostras-al-natural', nombre: 'Al natural', nombre_eu: 'Naturalean', minutos: 10, como: 'Recién abiertas, en su agua, con unas gotas de limón o una vinagreta de chalota.', como_eu: 'Ireki berriak, beren uretan, limoi tanta batzuekin edo txalota-ozpinarekin.' },
+      { id: 'gratinar', solo: ['vieira', 'zamburi', 'volandeira', 'bolandeira'], nombre: 'Gratinadas', nombre_eu: 'Gratinatuta', minutos: 30, como: 'Con cebolla pochada y pan rallado sobre la concha; grill a 220 °C, 8–10 minutos.', como_eu: 'Tipula gorrituarekin eta ogi birrinduarekin maskorraren gainean; grilla 220 °C-tan, 8–10 minutu.', receta: 'vieiras-gratinadas' },
+      { id: 'plancha', solo: ['vieira', 'zamburi', 'volandeira', 'bolandeira'], nombre: 'A la plancha', nombre_eu: 'Plantxan', minutos: 5, como: 'En su concha, con ajo, perejil y aceite, 2–3 minutos. No las pases.', como_eu: 'Bere maskorrean, baratxuri, perrexil eta olioarekin, 2–3 minutu. Ez pasatu.' },
+      { id: 'crudo', solo: ['erizo'], nombre: 'Al natural', nombre_eu: 'Naturalean', minutos: 5, como: 'Ostras y erizos, recién abiertos, con unas gotas de limón. Percebes: 1 minuto en agua hirviendo con sal.', como_eu: 'Ostrak eta itsas trikuak, ireki berriak, limoi tanta batzuekin. Lanperna: minutu bat ur irakinetan gatzarekin.' },
     ],
   },
   {

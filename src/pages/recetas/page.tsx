@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '@/components/feature/Navbar';
@@ -14,6 +14,7 @@ import {
   ordenarRecomendadas,
   resolverReceta,
   type Dificultad,
+  type Etiqueta,
   type IngredienteResuelto,
   type Ocasion,
   type Receta,
@@ -40,6 +41,11 @@ const DIFICULTAD_KEY: Record<Dificultad, string> = {
   media: 'recipes.difficulty_media',
   elaborada: 'recipes.difficulty_elaborada',
 };
+
+const ETIQUETAS: { key: Etiqueta; labelKey: string; icon: string }[] = [
+  { key: 'sin_espinas', labelKey: 'recipes.tag_sin_espinas', icon: 'ri-emotion-happy-line' },
+  { key: 'horno', labelKey: 'recipes.tag_horno', icon: 'ri-fire-line' },
+];
 
 const DIFICULTAD_PUNTOS: Record<Dificultad, number> = { facil: 1, media: 2, elaborada: 3 };
 
@@ -144,6 +150,23 @@ function MetaReceta({ r, className = '', raciones = RACIONES_BASE }: { r: Receta
   );
 }
 
+/** Etiquetas de la receta («Sin espinas», «Al horno») como píldoras con icono. */
+function EtiquetasReceta({ r, className = '' }: { r: Receta; className?: string }) {
+  const { t } = useTranslation();
+  const lista = ETIQUETAS.filter((e) => r.etiquetas?.includes(e.key));
+  if (!lista.length) return null;
+  return (
+    <div className={`flex flex-wrap gap-1.5 ${className}`}>
+      {lista.map((e) => (
+        <span key={e.key} className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-white/90 backdrop-blur-sm text-[11px] font-medium text-foreground-800 shadow-sm">
+          <i className={`${e.icon} text-accent-600`} aria-hidden="true"></i>
+          {t(e.labelKey)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Tarjeta de la rejilla                                             */
 /* ------------------------------------------------------------------ */
@@ -203,6 +226,7 @@ function RecetaCard({ rr, onOpen, casa }: { rr: RecetaResuelta; onOpen: () => vo
         <div className="absolute top-3 left-3">
           <EstadoHoy disponible={rr.disponibleHoy} />
         </div>
+        <EtiquetasReceta r={rr.receta} className="absolute bottom-3 left-3 right-3" />
       </div>
       <div className="flex-1 flex flex-col px-4 pt-4 pb-4">
         <h3 className="text-base md:text-lg font-heading font-semibold text-foreground-950 leading-tight mb-1.5">{titulo}</h3>
@@ -252,7 +276,8 @@ function RecetaDestacada({ rr, onOpen }: { rr: RecetaResuelta; onOpen: () => voi
         </span>
         <h2 className="text-2xl md:text-3xl lg:text-4xl font-heading font-semibold text-foreground-950 leading-[1.15] mb-3">{titulo}</h2>
         <p className="text-sm md:text-base text-foreground-500 leading-relaxed mb-5">{rr.receta.resumen}</p>
-        <MetaReceta r={rr.receta} className="mb-6" />
+        <MetaReceta r={rr.receta} className="mb-3" />
+        <EtiquetasReceta r={rr.receta} className="mb-6" />
         <div className="flex flex-wrap gap-2 mb-7">
           {principales.map((i) => (
             <span key={i.ingrediente.texto} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-background-100 text-xs text-foreground-700">
@@ -342,7 +367,10 @@ function RecetaDetalle({
             <i className="ri-close-line text-xl"></i>
           </button>
           <div className="absolute left-5 right-5 bottom-4 md:left-8 md:bottom-6">
-            <EstadoHoy disponible={rr.disponibleHoy} className="mb-3" />
+            <div className="flex flex-wrap items-center gap-1.5 mb-3">
+              <EstadoHoy disponible={rr.disponibleHoy} />
+              <EtiquetasReceta r={receta} />
+            </div>
             <h2 className="text-2xl md:text-4xl font-heading font-semibold text-white leading-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.4)]">
               {titulo}
             </h2>
@@ -564,11 +592,11 @@ function CompraRecetaBoton({
         onClick={onAnadir}
         className="w-full inline-flex items-center justify-between gap-3 h-12 pl-5 pr-2 rounded-full bg-primary-500 text-background-50 text-sm font-medium hover:bg-primary-600 active:scale-[0.99] transition-all cursor-pointer"
       >
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex items-center gap-2 min-w-0 text-left leading-tight text-[13px] sm:text-sm">
           <i className="ri-shopping-basket-line text-base" aria-hidden="true"></i>
           {t('recipes.add_to_cart', { count: enCesta })}
         </span>
-        <span className="h-8 px-3 inline-flex items-center rounded-full bg-white/15 tabular-nums">≈ {formatEuros(importe)}</span>
+        <span className="shrink-0 h-8 px-3 inline-flex items-center rounded-full bg-white/15 tabular-nums whitespace-nowrap">≈ {formatEuros(importe)}</span>
       </button>
       <p className="mt-2 text-[11px] text-foreground-400 text-center">{t('recipes.weight_note')}</p>
     </div>
@@ -585,7 +613,12 @@ export default function RecetasPage() {
   const [ocasion, setOcasion] = useState<FiltroOcasion>('todas');
   const [soloHoy, setSoloHoy] = useState(false);
   const [rapidas, setRapidas] = useState(false);
-  const [seleccion, setSeleccion] = useState<string[]>([]);
+  const [etiquetas, setEtiquetas] = useState<Etiqueta[]>([]);
+  // Desde la ficha de la tienda («Cómo cocinarlo») llega ?pescado=<id>.
+  const [seleccion, setSeleccion] = useState<string[]>(() => {
+    const p = searchParams.get('pescado');
+    return p ? [p] : [];
+  });
   const [casa, setCasa] = useState<string[]>([]);
   const [busqueda, setBusqueda] = useState('');
 
@@ -631,19 +664,6 @@ export default function RecetasPage() {
     return mapa;
   }, [productos, seleccion, casa, resueltas]);
 
-  // «Hoy en el mostrador»: los productos principales de las recetas que hoy hay.
-  const mostrador = useMemo(() => {
-    const vistos = new Map<string, Producto>();
-    for (const rr of resueltas) {
-      for (const i of rr.ingredientes) {
-        if (i.ingrediente.principal && i.producto && i.disponible && !vistos.has(i.producto.id)) {
-          vistos.set(i.producto.id, i.producto);
-        }
-      }
-    }
-    return [...vistos.values()];
-  }, [resueltas]);
-
   // Lo de casa que no lleva ninguna receta («kiwi»): se avisa y no filtra.
   const casaSinUso = useMemo(() => casa.filter((id) => !recetas.some((r) => casaQueUsa(r, [id]).length)), [casa, recetas]);
 
@@ -654,6 +674,7 @@ export default function RecetasPage() {
       if (ocasion !== 'todas' && !r.ocasiones.includes(ocasion)) return false;
       if (soloHoy && !rr.disponibleHoy) return false;
       if (rapidas && r.minutos > 30) return false;
+      if (etiquetas.some((e) => !r.etiquetas?.includes(e))) return false;
       // Con pescado elegido, solo recetas con ese pescado (no basta con el ajo);
       // con solo cosas de casa, las que usan alguna.
       if (seleccion.length > 0 && !porPescado.get(r.id)) return false;
@@ -666,12 +687,27 @@ export default function RecetasPage() {
       }
       return true;
     }).sort((a, b) => (afinidad.get(b.receta.id) ?? 0) - (afinidad.get(a.receta.id) ?? 0));
-  }, [resueltas, ocasion, soloHoy, rapidas, seleccion, casa, casaSinUso, afinidad, porPescado, busqueda]);
+  }, [resueltas, ocasion, soloHoy, rapidas, etiquetas, seleccion, casa, casaSinUso, afinidad, porPescado, busqueda]);
 
-  const hayFiltros = ocasion !== 'todas' || soloHoy || rapidas || seleccion.length > 0 || casa.length > 0 || busqueda.trim() !== '';
+  const hayFiltros = ocasion !== 'todas' || soloHoy || rapidas || etiquetas.length > 0 || seleccion.length > 0 || casa.length > 0 || busqueda.trim() !== '';
   const destacada = !hayFiltros ? filtradas.find((rr) => rr.disponibleHoy) ?? null : null;
   const rejilla = destacada ? filtradas.filter((rr) => rr !== destacada) : filtradas;
   const disponiblesHoy = resueltas.filter((rr) => rr.disponibleHoy).length;
+
+  const llegaConPescado = useRef(searchParams.get('pescado'));
+  useEffect(() => {
+    const id = llegaConPescado.current;
+    if (!id || loading) return;
+    llegaConPescado.current = null;
+    setSearchParams(
+      (prev) => {
+        prev.delete('pescado');
+        return prev;
+      },
+      { replace: true },
+    );
+    window.setTimeout(() => document.getElementById(`ideas-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  }, [loading, setSearchParams]);
 
   const idAbierta = searchParams.get('receta');
   const abierta = useMemo(() => {
@@ -696,6 +732,7 @@ export default function RecetasPage() {
     setOcasion('todas');
     setSoloHoy(false);
     setRapidas(false);
+    setEtiquetas([]);
     setSeleccion([]);
     setCasa([]);
     setBusqueda('');
@@ -714,12 +751,27 @@ export default function RecetasPage() {
               <h1 className="text-3xl md:text-4xl lg:text-5xl font-heading font-semibold text-foreground-950 leading-[1.1] mb-4 animate-fade-up-1 opacity-0">
                 {t('recipes.title')}
               </h1>
-              <p className="text-sm md:text-base text-foreground-500 leading-relaxed animate-fade-up-2 opacity-0">
+              <p className="hidden md:block text-sm md:text-base text-foreground-500 leading-relaxed animate-fade-up-2 opacity-0">
                 {t('recipes.subtitle')}
               </p>
+              <ol className="mt-6 grid grid-cols-3 gap-2 md:gap-4 max-w-lg mx-auto animate-fade-up-3 opacity-0">
+                {[
+                  { n: 1, icon: 'ri-search-eye-line', key: 'recipes.how_1' },
+                  { n: 2, icon: 'ri-restaurant-2-line', key: 'recipes.how_2' },
+                  { n: 3, icon: 'ri-shopping-basket-line', key: 'recipes.how_3' },
+                ].map((p) => (
+                  <li key={p.n} className="flex flex-col items-center gap-1.5 text-center">
+                    <span className="relative w-11 h-11 md:w-12 md:h-12 rounded-full bg-white border border-background-200 flex items-center justify-center text-accent-600 text-lg shadow-sm">
+                      <i className={p.icon} aria-hidden="true"></i>
+                      <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary-500 text-background-50 text-[10px] font-semibold flex items-center justify-center">{p.n}</span>
+                    </span>
+                    <span className="text-[11px] md:text-xs font-medium text-foreground-700 leading-tight">{t(p.key)}</span>
+                  </li>
+                ))}
+              </ol>
               {!loading && (
-                <p className="mt-4 inline-flex items-center gap-2 text-xs text-foreground-500 animate-fade-up-3 opacity-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <p className="mt-5 inline-flex items-center gap-2 text-xs text-foreground-500 text-left animate-fade-up-3 opacity-0">
+                  <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   {t('recipes.today_count', { n: disponiblesHoy, total: recetas.length })}
                 </p>
               )}
@@ -730,7 +782,6 @@ export default function RecetasPage() {
         {/* ¿Qué pescado tienes? */}
         <CocinaCon
           productos={productos}
-          mostrador={mostrador}
           seleccion={seleccion}
           casa={casa}
           onChange={setSeleccion}
@@ -777,9 +828,26 @@ export default function RecetasPage() {
                   rapidas ? 'border-primary-500 bg-primary-50 text-primary-600' : 'border-background-200 text-foreground-600 hover:text-foreground-950'
                 }`}
               >
-                <i className="ri-flashlight-line" aria-hidden="true"></i>
+                <i className="ri-timer-flash-line" aria-hidden="true"></i>
                 {t('recipes.quick')}
               </button>
+              {ETIQUETAS.map((e) => {
+                const activa = etiquetas.includes(e.key);
+                return (
+                  <button
+                    key={e.key}
+                    type="button"
+                    onClick={() => setEtiquetas((prev) => (activa ? prev.filter((x) => x !== e.key) : [...prev, e.key]))}
+                    aria-pressed={activa}
+                    className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                      activa ? 'border-primary-500 bg-primary-50 text-primary-600' : 'border-background-200 text-foreground-600 hover:text-foreground-950'
+                    }`}
+                  >
+                    <i className={e.icon} aria-hidden="true"></i>
+                    {t(e.labelKey)}
+                  </button>
+                );
+              })}
             </div>
             <div className="relative md:ml-auto md:w-64">
               <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-400 text-sm pointer-events-none" aria-hidden="true"></i>

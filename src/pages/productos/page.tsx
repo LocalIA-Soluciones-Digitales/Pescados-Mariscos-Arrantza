@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '@/components/feature/Navbar';
 import Footer from '@/pages/home/components/Footer';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
@@ -17,6 +17,7 @@ import { admitePiezas, esPorUnidad, formatCantidad, formatNumKg, kgPorPieza, pas
 import ProductImagePlaceholder from '@/components/base/ProductImagePlaceholder';
 import InfoHint from '@/components/base/InfoHint';
 import type { Producto } from '@/types/producto';
+import { familiaDe } from '@/lib/recetasIdeas';
 
 /* ------------------------------------------------------------------ */
 /*  Category types                                                    */
@@ -833,6 +834,7 @@ function ProductCard({
   onSetKg,
   onEditPiezas,
   stock,
+  conRecetas = false,
 }: {
   product: Producto;
   index: number;
@@ -847,6 +849,8 @@ function ProductCard({
   onSetKg: (productId: string, kg: number) => void;
   onEditPiezas: (p: Producto) => void;
   stock?: StockWeb;
+  /** Etiqueta «Cómo cocinarlo» hacia /recetas (en la tienda, no en hostelería). */
+  conRecetas?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.05, rootMargin: '0px 0px -40px 0px' });
@@ -951,6 +955,16 @@ function ProductCard({
             {t(getBadgeLabel(product.estado))}
           </span>
         </div>
+
+        {conRecetas && familiaDe(product.nombre_es) && (
+          <Link
+            to={`/recetas?pescado=${product.id}`}
+            className="absolute bottom-2 left-2 md:bottom-3 md:left-3 inline-flex items-center gap-1 h-7 md:h-8 px-2.5 md:px-3 rounded-full bg-white/90 backdrop-blur-sm text-[11px] md:text-xs font-medium text-foreground-900 shadow-sm hover:bg-white transition-colors"
+          >
+            <i className="ri-restaurant-2-line text-accent-600" aria-hidden="true"></i>
+            {t('products.how_to_cook')}
+          </Link>
+        )}
 
       </div>
 
@@ -1124,6 +1138,7 @@ function CatalogGrid({
   removingProductId,
   highlightedProductId,
   groupBy,
+  conRecetas = false,
 }: {
   products: Producto[];
   isInCart: (id: string) => boolean;
@@ -1138,6 +1153,7 @@ function CatalogGrid({
   removingProductId: string | null;
   highlightedProductId?: string | null;
   groupBy?: 'subcategory';
+  conRecetas?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -1162,7 +1178,7 @@ function CatalogGrid({
     return (
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-4 md:gap-6 lg:gap-8">
         {products.map((product, idx) => (
-          <ProductCard key={product.id} product={product} index={idx} isInCart={isInCart(product.id)} cartItem={getItem(product.id)} isRemoving={removingProductId === product.id} isHighlighted={highlightedProductId === product.id} onAddToCart={onAddToCart} onRemoveFromCart={onRemoveFromCart} onIncrease={onIncrease} onDecrease={onDecrease} onSetKg={onSetKg} onEditPiezas={onEditPiezas} stock={stockPorId.get(product.id)} />
+          <ProductCard key={product.id} product={product} index={idx} isInCart={isInCart(product.id)} cartItem={getItem(product.id)} isRemoving={removingProductId === product.id} isHighlighted={highlightedProductId === product.id} onAddToCart={onAddToCart} onRemoveFromCart={onRemoveFromCart} onIncrease={onIncrease} onDecrease={onDecrease} onSetKg={onSetKg} onEditPiezas={onEditPiezas} stock={stockPorId.get(product.id)} conRecetas={conRecetas} />
         ))}
       </div>
     );
@@ -1227,7 +1243,7 @@ function CatalogGrid({
               {items.map((product) => {
                 const idx = globalIdx++;
                 return (
-                  <ProductCard key={product.id} product={product} index={idx} isInCart={isInCart(product.id)} cartItem={getItem(product.id)} isRemoving={removingProductId === product.id} isHighlighted={highlightedProductId === product.id} onAddToCart={onAddToCart} onRemoveFromCart={onRemoveFromCart} onIncrease={onIncrease} onDecrease={onDecrease} onSetKg={onSetKg} onEditPiezas={onEditPiezas} stock={stockPorId.get(product.id)} />
+                  <ProductCard key={product.id} product={product} index={idx} isInCart={isInCart(product.id)} cartItem={getItem(product.id)} isRemoving={removingProductId === product.id} isHighlighted={highlightedProductId === product.id} onAddToCart={onAddToCart} onRemoveFromCart={onRemoveFromCart} onIncrease={onIncrease} onDecrease={onDecrease} onSetKg={onSetKg} onEditPiezas={onEditPiezas} stock={stockPorId.get(product.id)} conRecetas={conRecetas} />
                 );
               })}
             </div>
@@ -1244,7 +1260,7 @@ function CatalogGrid({
             {ungrouped.map((product) => {
               const idx = globalIdx++;
               return (
-                <ProductCard key={product.id} product={product} index={idx} isInCart={isInCart(product.id)} cartItem={getItem(product.id)} isRemoving={removingProductId === product.id} isHighlighted={highlightedProductId === product.id} onAddToCart={onAddToCart} onRemoveFromCart={onRemoveFromCart} onIncrease={onIncrease} onDecrease={onDecrease} onSetKg={onSetKg} onEditPiezas={onEditPiezas} stock={stockPorId.get(product.id)} />
+                <ProductCard key={product.id} product={product} index={idx} isInCart={isInCart(product.id)} cartItem={getItem(product.id)} isRemoving={removingProductId === product.id} isHighlighted={highlightedProductId === product.id} onAddToCart={onAddToCart} onRemoveFromCart={onRemoveFromCart} onIncrease={onIncrease} onDecrease={onDecrease} onSetKg={onSetKg} onEditPiezas={onEditPiezas} stock={stockPorId.get(product.id)} conRecetas={conRecetas} />
               );
             })}
           </div>
@@ -1865,6 +1881,7 @@ export function CatalogoTienda({
                 onSetKg={handleSetKg}
                 onEditPiezas={setPiezasProducto}
                 stockPorId={stockPorId}
+                conRecetas={!hosteleria}
                 removingProductId={removingProductId}
                 highlightedProductId={highlightedCardId}
                 groupBy={shouldGroupBySubcategory ? 'subcategory' : undefined}
