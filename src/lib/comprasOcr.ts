@@ -560,7 +560,9 @@ export function leerAlbaran(ocr: OcrCaja[]): AlbaranLeido {
   const yTotales = productos.length ? productos.at(-1)!.cy : -Infinity;
   const numsTras = filas
     .filter((f) => f.cy > yTotales && !/cr[eé]dito|acumulado/i.test(textoFila(f)))
-    .flatMap((f) => decimales(textoFila(f)));
+    // Sin el CIF/NIF del pie: «C.I.F. B-48/482.376» de Conifres se leía
+    // como 482,38 € y pasaba por total (M13679, 17-12: era 414,41).
+    .flatMap((f) => decimales(textoFila(f).replace(/\b(?:c\.?\s?i\.?\s?f|n\.?\s?i\.?\s?f)\.?\s*:?\s*[a-z]?[-\s/.]*\d[\d/.-]*/gi, '')));
   const aparece = (s: number) => numsTras.some((n) => Math.abs(n - s) <= 0.05);
 
   // 4b) Foto cortada por la derecha (Capotinas sin la columna Importe):

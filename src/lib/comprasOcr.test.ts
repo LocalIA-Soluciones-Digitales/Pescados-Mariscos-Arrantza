@@ -475,6 +475,29 @@ describe('casos reales 16/17-10', () => {
     expect(a.total).toBe(72.02);
   });
 
+  it('Conifres M13679: el CIF del pie («B-48/482.376») no es el total', () => {
+    const a = leerAlbaran(
+      cajas([
+        'Factura Nº M13679',
+        fila('Descripción  Lote', 'Cantidad', 'Precio', 'Importe'),
+        'Pedido: PV30938 ( Orden 01948-008-0031 ) Albarán: 17/12/2026 AM/OUT/14138',
+        fila('[4305] LANG. SALVAJE 30/40 PEIX  [L4JAIME(34/36)]3 CA0080', '13,900', '15,000', '208,50 €'),
+        fila('[4126] TUBO PELUDIN EXTRA RIAZOR  [PF26084]RIAZ0019', '6,000', '9,250', '55,50 €'),
+        fila('[4231] GAMBON N-1 10/20 pzas. II  [XIVM308]ARBU0007', '4,000', '11,500', '46,00 €'),
+        fila('[3066] CALAMAR LIMPIO VAINA Y REJO KILO C4 KILO  [26062503669]PERE0011', '2,000', '11,900', '23,80 €'),
+        fila('[4241] GAMBA ALISTADA Nº 1 (40/50 pzas).  [A1VMILAGRO42/46]3 CA0072', '2,200', '10,000', '22,00 €'),
+        fila('[7022] GAMBA PELADA Nº 2 50/70 pzas  [26202]P.C.0013', '1,000', '16,200', '16,20 €'),
+        'Subtotal:  372,00  €',
+        'Base Imponible  372,00 €',
+        'ES 1212729/BI CONIFRES S.L. ·Registro Mercantil de Vizcaya Tomo BI-242, Folio 1· C.I.F. B-48/482.376',
+        'IVA 10% en  372,00  €  37,20 €',
+        'Recargo de Equivalencia 1.4% en  372,00  €  5,21 €',
+        'Total  414,41 €',
+      ]),
+    );
+    expect(a.total).toBe(414.41);
+  });
+
   it('Gaizka: el albarán que cita la factura lleva serie («G / 926.237»)', () => {
     const a = leerAlbaran(cajas(['FACTURA', 'Albarán nº  G /  926.237  de fecha  10/10/2026']));
     expect(a.albaranes).toEqual(['G / 926.237']);
