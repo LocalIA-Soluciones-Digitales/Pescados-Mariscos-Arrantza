@@ -275,7 +275,7 @@ function RecetaDestacada({ rr, onOpen }: { rr: RecetaResuelta; onOpen: () => voi
           {t('recipes.featured_label')}
         </span>
         <h2 className="text-2xl md:text-3xl lg:text-4xl font-heading font-semibold text-foreground-950 leading-[1.15] mb-3">{titulo}</h2>
-        <p className="text-sm md:text-base text-foreground-500 leading-relaxed mb-5">{rr.receta.resumen}</p>
+        <p className="hidden md:block text-sm md:text-base text-foreground-500 leading-relaxed mb-5">{rr.receta.resumen}</p>
         <MetaReceta r={rr.receta} className="mb-3" />
         <EtiquetasReceta r={rr.receta} className="mb-6" />
         <div className="flex flex-wrap gap-2 mb-7">
@@ -394,7 +394,7 @@ function RecetaDetalle({
               {t('recipes.adapted_to', { receta: adaptadaDe ?? '', nombre: pickLang(adaptadaA, 'nombre', i18n.language) })}
             </p>
           )}
-          <p className="text-sm md:text-base text-foreground-500 leading-relaxed mb-4 max-w-2xl">{receta.resumen}</p>
+          <p className="hidden md:block text-sm md:text-base text-foreground-500 leading-relaxed mb-4 max-w-2xl">{receta.resumen}</p>
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-background-200/70">
             <MetaReceta r={receta} raciones={raciones} />
             {/* Raciones */}
@@ -648,6 +648,52 @@ function adaptarReceta(r: Receta, p: Producto, porNombre: Map<string, Producto>)
 /* ------------------------------------------------------------------ */
 /*  Página                                                            */
 /* ------------------------------------------------------------------ */
+/** «¿Tienes otra receta en mente?»: se escribe aquí y se manda a la tienda
+ *  por WhatsApp con el mensaje ya preparado. */
+const TIENDA_WA = '34619609888';
+function PreguntaReceta() {
+  const { t } = useTranslation();
+  const [texto, setTexto] = useState('');
+  const href = `https://api.whatsapp.com/send?phone=${TIENDA_WA}&text=${encodeURIComponent(t('recipes.ask_message', { texto: texto.trim() }))}`;
+  return (
+    <div className="mt-16 md:mt-24 rounded-2xl bg-primary-500 text-background-50 px-5 py-8 md:px-12 md:py-12 grid md:grid-cols-[1fr_1.1fr] gap-6 md:gap-10 md:items-center">
+      <div>
+        <h2 className="text-2xl md:text-3xl font-heading font-semibold leading-tight mb-2">{t('recipes.cta_title')}</h2>
+        <p className="text-sm md:text-base text-background-50/70 leading-relaxed">{t('recipes.cta_text')}</p>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (texto.trim()) window.open(href, '_blank', 'noopener');
+        }}
+      >
+        <label htmlFor="pregunta-receta" className="sr-only">{t('recipes.ask_label')}</label>
+        <textarea
+          id="pregunta-receta"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          rows={3}
+          placeholder={t('recipes.ask_placeholder')}
+          className="w-full rounded-xl bg-white text-foreground-900 placeholder:text-foreground-400 text-base px-4 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-accent-400"
+        />
+        <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
+          <button
+            type="submit"
+            disabled={!texto.trim()}
+            className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-[#25D366] text-white text-sm font-semibold hover:brightness-95 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <i className="ri-whatsapp-line text-lg" aria-hidden="true"></i>
+            {t('recipes.ask_button')}
+          </button>
+          <Link to="/productos" className="inline-flex items-center justify-center gap-1.5 text-sm text-background-50/80 hover:text-white underline underline-offset-4">
+            {t('recipes.cta_button')}
+          </Link>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function RecetasPage() {
   const { t, i18n } = useTranslation();
   const { productos, loading } = useProductosPublicos();
@@ -684,7 +730,7 @@ export default function RecetasPage() {
     return mapa;
   }, [elegidos, resueltas]);
 
-  // Para ordenar: lo de casa suma menos que el pescado, pero lo más aprovechado, antes.
+  // Solo ordena (no filtra): el pescado elegido pesa más que lo de casa.
   const afinidad = useMemo(() => {
     const mapa = new Map<string, number>();
     for (const rr of resueltas) {
@@ -694,9 +740,6 @@ export default function RecetasPage() {
     return mapa;
   }, [porPescado, casa, resueltas]);
 
-  // Lo de casa que no lleva ninguna receta («kiwi»): se avisa y no filtra.
-  const casaSinUso = useMemo(() => casa.filter((id) => !recetas.some((r) => casaQueUsa(r, [id]).length)), [casa, recetas]);
-
   const filtradas = useMemo(() => {
     const variantes = variantesBusqueda(busqueda);
     return resueltas.filter((rr) => {
@@ -705,8 +748,6 @@ export default function RecetasPage() {
       if (soloHoy && !rr.disponibleHoy) return false;
       if (rapidas && r.minutos > 30) return false;
       if (etiquetas.some((e) => !r.etiquetas?.includes(e))) return false;
-      // Lo de casa sí filtra (las que usan alguna); el pescado elegido solo ordena.
-      if (casa.length > casaSinUso.length && !afinidad.get(r.id)) return false;
       if (variantes.length) {
         const texto = normalizeSearch(
           [r.titulo, r.titulo_eu, r.resumen, ...r.pescaderia.map((p) => p.texto), ...rr.ingredientes.map((i) => i.producto?.nombre_es ?? '')].join(' '),
@@ -715,9 +756,11 @@ export default function RecetasPage() {
       }
       return true;
     }).sort((a, b) => (afinidad.get(b.receta.id) ?? 0) - (afinidad.get(a.receta.id) ?? 0));
-  }, [resueltas, ocasion, soloHoy, rapidas, etiquetas, casa, casaSinUso, afinidad, busqueda]);
+  }, [resueltas, ocasion, soloHoy, rapidas, etiquetas, afinidad, busqueda]);
 
-  const hayFiltros = ocasion !== 'todas' || soloHoy || rapidas || etiquetas.length > 0 || seleccion.length > 0 || casa.length > 0 || busqueda.trim() !== '';
+  const masFiltros = soloHoy || rapidas || etiquetas.length > 0 || busqueda.trim() !== '';
+  const hayFiltros = ocasion !== 'todas' || masFiltros;
+  const [verFiltros, setVerFiltros] = useState(false);
   const destacada = !hayFiltros ? filtradas.find((rr) => rr.disponibleHoy) ?? null : null;
   const rejilla = destacada ? filtradas.filter((rr) => rr !== destacada) : filtradas;
   const disponiblesHoy = resueltas.filter((rr) => rr.disponibleHoy).length;
@@ -734,7 +777,7 @@ export default function RecetasPage() {
       },
       { replace: true },
     );
-    window.setTimeout(() => document.getElementById(`ideas-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    window.setTimeout(() => document.getElementById('asistente')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
   }, [loading, setSearchParams]);
 
   const idAbierta = searchParams.get('receta');
@@ -782,8 +825,6 @@ export default function RecetasPage() {
     setSoloHoy(false);
     setRapidas(false);
     setEtiquetas([]);
-    setSeleccion([]);
-    setCasa([]);
     setBusqueda('');
   };
 
@@ -803,21 +844,6 @@ export default function RecetasPage() {
               <p className="hidden md:block text-sm md:text-base text-foreground-500 leading-relaxed animate-fade-up-2 opacity-0">
                 {t('recipes.subtitle')}
               </p>
-              <ol className="mt-6 grid grid-cols-3 gap-2 md:gap-4 max-w-lg mx-auto animate-fade-up-3 opacity-0">
-                {[
-                  { n: 1, icon: 'ri-search-eye-line', key: 'recipes.how_1' },
-                  { n: 2, icon: 'ri-restaurant-2-line', key: 'recipes.how_2' },
-                  { n: 3, icon: 'ri-shopping-basket-line', key: 'recipes.how_3' },
-                ].map((p) => (
-                  <li key={p.n} className="flex flex-col items-center gap-1.5 text-center">
-                    <span className="relative w-11 h-11 md:w-12 md:h-12 rounded-full bg-white border border-background-200 flex items-center justify-center text-accent-600 text-lg shadow-sm">
-                      <i className={p.icon} aria-hidden="true"></i>
-                      <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary-500 text-background-50 text-[10px] font-semibold flex items-center justify-center">{p.n}</span>
-                    </span>
-                    <span className="text-[11px] md:text-xs font-medium text-foreground-700 leading-tight">{t(p.key)}</span>
-                  </li>
-                ))}
-              </ol>
               {!loading && (
                 <p className="mt-5 inline-flex items-center gap-2 text-xs text-foreground-500 text-left animate-fade-up-3 opacity-0">
                   <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -836,13 +862,43 @@ export default function RecetasPage() {
           onChange={setSeleccion}
           onChangeCasa={setCasa}
           onAbrirReceta={abrir}
-          casaSinUso={casaSinUso}
         />
 
-        {/* Filtros */}
-        <section className="sticky top-16 md:top-20 z-30 bg-background-50/95 backdrop-blur-md border-y border-background-200/70">
-          <div className="container-wide px-4 md:px-6 lg:px-12 py-3 flex flex-col md:flex-row md:items-center gap-3">
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0">
+        {/* Recetas de la casa */}
+        <section className="bg-background-50 border-t border-background-200/70">
+          <div className="container-wide px-4 md:px-6 lg:px-12 pt-10 md:pt-14 pb-16 md:pb-24">
+            <div className="flex items-end justify-between gap-4 mb-4">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-heading font-semibold text-foreground-950">{t('recipes.house_title')}</h2>
+                <p className="text-sm text-foreground-500 mt-1">
+                  {t('recipes.house_hint', { count: filtradas.length })}
+                  {elegidos.length > 0 && filtradas.some((rr) => porPescado.get(rr.receta.id)) && (
+                    <> · {t('recipes.house_first_with', { lista: elegidos.map((p) => pickLang(p, 'nombre', i18n.language)).join(', ') })}</>
+                  )}
+                </p>
+              </div>
+              {hayFiltros && (
+                <button type="button" onClick={limpiar} className="shrink-0 text-xs font-medium text-foreground-600 hover:text-foreground-950 cursor-pointer">
+                  <i className="ri-close-line mr-0.5" aria-hidden="true"></i>
+                  {t('recipes.clear_filters')}
+                </button>
+              )}
+            </div>
+
+            {/* Filtros: la ocasión a la vista; lo demás, en «Filtrar» */}
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 mb-3">
+              <button
+                type="button"
+                onClick={() => setVerFiltros((v) => !v)}
+                aria-expanded={verFiltros}
+                className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                  verFiltros || masFiltros ? 'border-primary-500 text-primary-600' : 'border-background-200 text-foreground-600 hover:text-foreground-950'
+                }`}
+              >
+                <i className="ri-equalizer-line" aria-hidden="true"></i>
+                {t('recipes.more_filters')}
+                {masFiltros && <span className="w-1.5 h-1.5 rounded-full bg-accent-500" aria-hidden="true" />}
+              </button>
               {OCASIONES.map((o) => (
                 <button
                   key={o.key}
@@ -857,119 +913,90 @@ export default function RecetasPage() {
                   {t(o.labelKey)}
                 </button>
               ))}
-              <span className="shrink-0 w-px bg-background-200 mx-1" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={() => setSoloHoy((v) => !v)}
-                aria-pressed={soloHoy}
-                className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                  soloHoy ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-background-200 text-foreground-600 hover:text-foreground-950'
-                }`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                {t('recipes.only_today')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setRapidas((v) => !v)}
-                aria-pressed={rapidas}
-                className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                  rapidas ? 'border-primary-500 bg-primary-50 text-primary-600' : 'border-background-200 text-foreground-600 hover:text-foreground-950'
-                }`}
-              >
-                <i className="ri-timer-flash-line" aria-hidden="true"></i>
-                {t('recipes.quick')}
-              </button>
-              {ETIQUETAS.map((e) => {
-                const activa = etiquetas.includes(e.key);
-                return (
-                  <button
-                    key={e.key}
-                    type="button"
-                    onClick={() => setEtiquetas((prev) => (activa ? prev.filter((x) => x !== e.key) : [...prev, e.key]))}
-                    aria-pressed={activa}
-                    className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                      activa ? 'border-primary-500 bg-primary-50 text-primary-600' : 'border-background-200 text-foreground-600 hover:text-foreground-950'
-                    }`}
-                  >
-                    <i className={e.icon} aria-hidden="true"></i>
-                    {t(e.labelKey)}
-                  </button>
-                );
-              })}
             </div>
-            <div className="relative md:ml-auto md:w-64">
-              <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-400 text-sm pointer-events-none" aria-hidden="true"></i>
-              <input
-                type="search"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder={t('recipes.search_placeholder')}
-                className="w-full h-9 pl-9 pr-3 rounded-full bg-background-100 border border-transparent text-base md:text-sm text-foreground-900 placeholder:text-foreground-400 focus:outline-none focus:border-foreground-300 focus:bg-background-50"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Lista */}
-        <section className="bg-background-50">
-          <div className="container-wide px-4 md:px-6 lg:px-12 pt-6 md:pt-10 pb-16 md:pb-24">
-            {loading ? (
-              <div className="text-center py-20 text-sm text-foreground-400">{t('products.loading')}</div>
-            ) : filtradas.length === 0 ? (
-              <div className="text-center py-20">
-                <i className="ri-restaurant-line text-3xl text-foreground-300" aria-hidden="true"></i>
-                <p className="mt-3 text-sm text-foreground-500">{t('recipes.empty')}</p>
-                <button type="button" onClick={limpiar} className="mt-4 text-sm font-medium text-foreground-900 underline underline-offset-4 cursor-pointer">
-                  {t('recipes.clear_filters')}
+            {verFiltros && (
+              <div className="flex flex-wrap items-center gap-2 mb-3 p-3 rounded-2xl bg-background-100/60 animate-fade-up">
+                <button
+                  type="button"
+                  onClick={() => setSoloHoy((v) => !v)}
+                  aria-pressed={soloHoy}
+                  className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                    soloHoy ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-background-200 bg-white text-foreground-600 hover:text-foreground-950'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  {t('recipes.only_today')}
                 </button>
-              </div>
-            ) : (
-              <>
-                {destacada && (
-                  <div className="mb-10 md:mb-14">
-                    <RecetaDestacada rr={destacada} onOpen={() => abrir(destacada.receta.id)} />
-                  </div>
-                )}
-                <div className="flex items-end justify-between gap-4 mb-5">
-                  <div>
-                    <h2 className="text-xl md:text-2xl font-heading font-semibold text-foreground-950">{t('recipes.house_title')}</h2>
-                    <p className="text-xs text-foreground-400 mt-1">
-                      {t('recipes.results', { count: filtradas.length })}
-                      {elegidos.length > 0 && filtradas.some((rr) => porPescado.get(rr.receta.id)) && (
-                        <> · {t('recipes.house_first_with', { lista: elegidos.map((p) => pickLang(p, 'nombre', i18n.language)).join(', ') })}</>
-                      )}
-                    </p>
-                  </div>
-                  {hayFiltros && (
-                    <button type="button" onClick={limpiar} className="text-xs font-medium text-foreground-600 hover:text-foreground-950 cursor-pointer">
-                      <i className="ri-close-line mr-0.5" aria-hidden="true"></i>
-                      {t('recipes.clear_filters')}
+                <button
+                  type="button"
+                  onClick={() => setRapidas((v) => !v)}
+                  aria-pressed={rapidas}
+                  className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                    rapidas ? 'border-primary-500 bg-primary-50 text-primary-600' : 'border-background-200 bg-white text-foreground-600 hover:text-foreground-950'
+                  }`}
+                >
+                  <i className="ri-timer-flash-line" aria-hidden="true"></i>
+                  {t('recipes.quick')}
+                </button>
+                {ETIQUETAS.map((e) => {
+                  const activa = etiquetas.includes(e.key);
+                  return (
+                    <button
+                      key={e.key}
+                      type="button"
+                      onClick={() => setEtiquetas((prev) => (activa ? prev.filter((x) => x !== e.key) : [...prev, e.key]))}
+                      aria-pressed={activa}
+                      className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                        activa ? 'border-primary-500 bg-primary-50 text-primary-600' : 'border-background-200 bg-white text-foreground-600 hover:text-foreground-950'
+                      }`}
+                    >
+                      <i className={e.icon} aria-hidden="true"></i>
+                      {t(e.labelKey)}
                     </button>
-                  )}
+                  );
+                })}
+                <div className="relative w-full sm:w-64 sm:ml-auto">
+                  <i className="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-400 text-sm pointer-events-none" aria-hidden="true"></i>
+                  <input
+                    type="search"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder={t('recipes.search_placeholder')}
+                    className="w-full h-9 pl-9 pr-3 rounded-full bg-white border border-background-200 text-base md:text-sm text-foreground-900 placeholder:text-foreground-400 focus:outline-none focus:border-foreground-300"
+                  />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 md:gap-6">
-                  {rejilla.map((rr) => (
-                    <RecetaCard key={rr.receta.id} rr={rr} casa={casa} onOpen={() => abrir(rr.receta.id)} />
-                  ))}
-                </div>
-              </>
+              </div>
             )}
 
-            {/* Llamada final */}
-            <div className="mt-16 md:mt-24 rounded-2xl bg-primary-500 text-background-50 px-6 py-10 md:px-12 md:py-14 flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
-              <div className="flex-1">
-                <h2 className="text-2xl md:text-3xl font-heading font-semibold leading-tight mb-2">{t('recipes.cta_title')}</h2>
-                <p className="text-sm md:text-base text-background-50/70 leading-relaxed max-w-xl">{t('recipes.cta_text')}</p>
-              </div>
-              <Link
-                to="/productos"
-                className="self-start md:self-auto inline-flex items-center gap-2 h-12 px-6 rounded-full bg-background-50 text-primary-600 text-sm font-medium hover:bg-white transition-colors whitespace-nowrap"
-              >
-                {t('recipes.cta_button')}
-                <i className="ri-arrow-right-line" aria-hidden="true"></i>
-              </Link>
+            <div className="mt-6">
+              {loading ? (
+                <div className="text-center py-20 text-sm text-foreground-400">{t('products.loading')}</div>
+              ) : filtradas.length === 0 ? (
+                <div className="text-center py-20">
+                  <i className="ri-restaurant-line text-3xl text-foreground-300" aria-hidden="true"></i>
+                  <p className="mt-3 text-sm text-foreground-500">{t('recipes.empty')}</p>
+                  <button type="button" onClick={limpiar} className="mt-4 text-sm font-medium text-foreground-900 underline underline-offset-4 cursor-pointer">
+                    {t('recipes.clear_filters')}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {destacada && (
+                    <div className="mb-8 md:mb-12">
+                      <RecetaDestacada rr={destacada} onOpen={() => abrir(destacada.receta.id)} />
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 md:gap-6">
+                    {rejilla.map((rr) => (
+                      <RecetaCard key={rr.receta.id} rr={rr} casa={casa} onOpen={() => abrir(rr.receta.id)} />
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
+
+            {/* ¿Otra receta? Se pregunta a la tienda por WhatsApp */}
+            <PreguntaReceta />
           </div>
         </section>
       </main>
