@@ -736,7 +736,17 @@ export default function RecetasPage() {
   const [casa, setCasa] = useState<string[]>([]);
   // Dos formas de entrar, siempre a la vista: por pescado o el recetario.
   const [vista, setVistaEstado] = useState<'pescado' | 'recetario'>(() => (searchParams.get('ver') === 'recetario' ? 'recetario' : 'pescado'));
-  const pestanas = useRef<HTMLDivElement>(null);
+  const entradas = useRef<HTMLDivElement>(null);
+  const inicio = useRef<HTMLDivElement>(null);
+  // Al bajar y perder de vista las tarjetas, aparece una barra fina arriba.
+  const [barra, setBarra] = useState(false);
+  useEffect(() => {
+    const el = entradas.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setBarra(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-80px 0px 0px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const setVista = (v: 'pescado' | 'recetario') => {
     setVistaEstado(v);
     setSearchParams(
@@ -747,11 +757,11 @@ export default function RecetasPage() {
       },
       { replace: true },
     );
-    // Si las pestañas ya están pegadas arriba, lo nuevo empieza justo debajo.
-    const el = pestanas.current;
+    // Si ya se ha bajado, lo nuevo empieza arriba (bajo la barra fina).
+    const el = inicio.current;
     if (el) {
-      const y = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth >= 768 ? 80 : 64);
-      if (window.scrollY > y) window.scrollTo({ top: y, behavior: 'auto' });
+      const y = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth >= 768 ? 80 : 64) - 56;
+      if (window.scrollY > y) window.scrollTo({ top: Math.max(y, 0), behavior: 'auto' });
     }
   };
   const [busqueda, setBusqueda] = useState('');
@@ -811,6 +821,10 @@ export default function RecetasPage() {
   const rejilla = destacada ? filtradas.filter((rr) => rr !== destacada) : filtradas;
   const disponiblesHoy = resueltas.filter((rr) => rr.disponibleHoy).length;
   // Paso 3 del asistente: las recetas de la casa que llevan el pescado elegido.
+  const opcionesVista = [
+    { id: 'pescado', icon: 'ri-search-eye-line', titulo: t('recipes.tab_fish'), texto: t('recipes.tab_fish_desc') },
+    { id: 'recetario', icon: 'ri-book-open-line', titulo: t('recipes.tab_house'), texto: t('recipes.tab_house_desc', { count: recetas.length }) },
+  ] as const;
   const relacionadas = elegidos.length ? resueltas.filter((rr) => porPescado.get(rr.receta.id)) : [];
 
   const llegaConPescado = useRef(searchParams.get('pescado'));
@@ -880,50 +894,79 @@ export default function RecetasPage() {
     <>
       <Navbar />
       <main id="main-content">
-        {/* Cabecera */}
-        <section className="relative pt-20 md:pt-28 pb-4 md:pb-5 bg-background-50 overflow-hidden">
+        {/* Cabecera: título y las dos formas de entrar */}
+        <section className="relative pt-20 md:pt-28 pb-2 bg-background-50 overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-64 bg-gradient-to-b from-background-100/60 to-transparent pointer-events-none" />
           <div className="relative container-wide px-4 md:px-6 lg:px-12">
             <div className="max-w-3xl mx-auto text-center">
-              <h1 className="text-[28px] md:text-4xl font-heading font-semibold text-foreground-950 leading-[1.15] mb-2 animate-fade-up-1 opacity-0">
+              <h1 className="text-[28px] md:text-4xl font-heading font-semibold text-foreground-950 leading-[1.15] animate-fade-up-1 opacity-0">
                 {t('recipes.title')}
               </h1>
-              <p className="hidden md:block text-[15px] text-foreground-500 leading-relaxed animate-fade-up-2 opacity-0">
-                {t('recipes.subtitle')}
-              </p>
               {!loading && (
-                <p className="mt-2 inline-flex items-center gap-2 text-xs text-foreground-500 text-left animate-fade-up-3 opacity-0">
+                <p className="mt-2 inline-flex items-center gap-2 text-xs text-foreground-500 animate-fade-up-2 opacity-0">
                   <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   {t('recipes.today_count', { n: disponiblesHoy, total: recetas.length })}
                 </p>
               )}
             </div>
-          </div>
-        </section>
-
-        {/* Pestañas: por pescado / recetas de la casa */}
-        <div ref={pestanas} className="sticky top-16 md:top-20 z-30 bg-background-50/95 backdrop-blur-md border-b border-background-200/70">
-          <div className="container-wide px-4 md:px-6 lg:px-12 py-2">
-            <div role="tablist" aria-label={t('recipes.tabs_label')} className="grid grid-cols-2 gap-1 max-w-md mx-auto p-1 rounded-full bg-background-100">
-              {([
-                { id: 'pescado', icon: 'ri-search-eye-line', texto: t('recipes.tab_fish') },
-                { id: 'recetario', icon: 'ri-book-open-line', texto: t('recipes.tab_house'), n: recetas.length },
-              ] as const).map((p) => {
-                const activa = vista === p.id;
+            <div ref={entradas} role="tablist" aria-label={t('recipes.tabs_label')} className="mt-5 md:mt-6 grid grid-cols-2 gap-2.5 md:gap-4 max-w-3xl mx-auto animate-fade-up-3 opacity-0">
+              {opcionesVista.map((o) => {
+                const activa = vista === o.id;
                 return (
                   <button
-                    key={p.id}
+                    key={o.id}
                     type="button"
                     role="tab"
                     aria-selected={activa}
-                    onClick={() => setVista(p.id)}
-                    className={`inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-full text-sm font-medium transition-all cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
-                      activa ? 'bg-white text-foreground-950 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.15)]' : 'text-foreground-500 hover:text-foreground-900'
+                    onClick={() => setVista(o.id)}
+                    className={`group relative flex flex-col md:flex-row md:items-center gap-2.5 md:gap-4 p-3.5 md:p-5 rounded-2xl border text-left transition-all cursor-pointer focus:outline-none ${
+                      activa
+                        ? 'bg-primary-500 border-primary-500 text-background-50 shadow-[0_14px_32px_-18px_rgba(15,35,50,0.6)]'
+                        : 'bg-white border-background-200 text-foreground-900 hover:border-foreground-300 hover:shadow-md'
                     }`}
                   >
-                    <i className={p.icon} aria-hidden="true"></i>
-                    {p.texto}
-                    {'n' in p && <span className="hidden sm:inline text-xs tabular-nums text-foreground-400">{p.n}</span>}
+                    <span className={`shrink-0 w-10 h-10 md:w-12 md:h-12 rounded-xl flex items-center justify-center text-xl md:text-2xl ${activa ? 'bg-white/10 text-background-50' : 'bg-background-100 text-accent-600'}`}>
+                      <i className={o.icon} aria-hidden="true"></i>
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[15px] md:text-lg font-heading font-semibold leading-tight">{o.titulo}</span>
+                      <span className={`block mt-0.5 text-xs md:text-sm leading-snug ${activa ? 'text-background-50/70' : 'text-foreground-500'}`}>{o.texto}</span>
+                    </span>
+                    <i
+                      className={`hidden md:block text-xl ${activa ? 'ri-checkbox-circle-fill text-background-50' : 'ri-arrow-right-line text-foreground-300 group-hover:text-foreground-600 group-hover:translate-x-0.5 transition-transform'}`}
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div ref={inicio} />
+        </section>
+
+        {/* Barra fina al bajar: cambiar de forma sin volver arriba */}
+        <div
+          className={`fixed left-0 right-0 top-16 md:top-20 z-30 bg-background-50/95 backdrop-blur-md border-b border-background-200/70 transition-all duration-300 ${
+            barra ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
+          }`}
+          aria-hidden={!barra}
+        >
+          <div className="container-wide px-4 md:px-6 lg:px-12 py-2">
+            <div className="grid grid-cols-2 gap-1 max-w-md mx-auto p-1 rounded-full bg-background-100">
+              {opcionesVista.map((o) => {
+                const activa = vista === o.id;
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    tabIndex={barra ? 0 : -1}
+                    onClick={() => setVista(o.id)}
+                    className={`inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-full text-sm font-medium transition-all cursor-pointer whitespace-nowrap focus:outline-none ${
+                      activa ? 'bg-primary-500 text-background-50' : 'text-foreground-600 hover:text-foreground-950'
+                    }`}
+                  >
+                    <i className={o.icon} aria-hidden="true"></i>
+                    {o.titulo}
                   </button>
                 );
               })}
@@ -939,7 +982,6 @@ export default function RecetasPage() {
             onChange={setSeleccion}
             onChangeCasa={setCasa}
             onAbrirReceta={abrir}
-            onVerRecetario={() => setVista('recetario')}
             relacionadas={
               relacionadas.length > 0 && (
                 <div className="mt-8">
@@ -961,16 +1003,15 @@ export default function RecetasPage() {
         {vista === 'recetario' && (
         <section className="bg-background-50">
           <div className="container-wide px-4 md:px-6 lg:px-12 pt-6 md:pt-10">
-            <div className="flex items-end justify-between gap-4 mb-4">
-              <div>
-                <h2 className="sr-only">{t('recipes.house_title')}</h2>
-                <p className="text-sm text-foreground-500">
-                  {t('recipes.house_hint', { count: filtradas.length })}
-                  {elegidos.length > 0 && filtradas.some((rr) => porPescado.get(rr.receta.id)) && (
-                    <> · {t('recipes.house_first_with', { lista: elegidos.map((p) => pickLang(p, 'nombre', i18n.language)).join(', ') })}</>
-                  )}
-                </p>
-              </div>
+            <h2 className="sr-only">{t('recipes.house_title')}</h2>
+            {(hayFiltros || (elegidos.length > 0 && filtradas.some((rr) => porPescado.get(rr.receta.id)))) && (
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <p className="text-sm text-foreground-500">
+                {t('recipes.count', { count: filtradas.length })}
+                {elegidos.length > 0 && filtradas.some((rr) => porPescado.get(rr.receta.id)) && (
+                  <> · {t('recipes.house_first_with', { lista: elegidos.map((p) => pickLang(p, 'nombre', i18n.language)).join(', ') })}</>
+                )}
+              </p>
               {hayFiltros && (
                 <button type="button" onClick={limpiar} className="shrink-0 text-xs font-medium text-foreground-600 hover:text-foreground-950 cursor-pointer">
                   <i className="ri-close-line mr-0.5" aria-hidden="true"></i>
@@ -978,6 +1019,7 @@ export default function RecetasPage() {
                 </button>
               )}
             </div>
+            )}
 
             {/* Filtros: la ocasión a la vista; lo demás, en «Filtrar» */}
             <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 mb-3">

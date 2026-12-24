@@ -88,7 +88,6 @@ export default function CocinaCon({
   onChange,
   onChangeCasa,
   onAbrirReceta,
-  onVerRecetario,
   relacionadas,
 }: {
   productos: Producto[];
@@ -98,7 +97,6 @@ export default function CocinaCon({
   onChange: (ids: string[]) => void;
   onChangeCasa: (ids: string[]) => void;
   onAbrirReceta: (id: string, con?: string) => void;
-  onVerRecetario: () => void;
   /** Paso 3: recetas de la casa con el pescado elegido (las pinta la página). */
   relacionadas?: React.ReactNode;
 }) {
@@ -184,7 +182,7 @@ export default function CocinaCon({
           </ol>
 
           <div key={paso} className="animate-fade-up">
-            {paso === 1 && <PasoTipo porGrupo={porGrupo} delMar={delMar} onGrupo={setGrupoElegido} onPescado={elegirPescado} onVerRecetario={onVerRecetario} />}
+            {paso === 1 && <PasoTipo porGrupo={porGrupo} delMar={delMar} onGrupo={setGrupoElegido} onPescado={elegirPescado} />}
 
             {paso === 2 && grupo && (
               <PasoPescado lista={porGrupo.get(grupo) ?? []} titulo={t(`recipes.group_${grupo}`)} onPescado={elegirPescado} onVolver={() => irAPaso(1)} />
@@ -318,13 +316,11 @@ function PasoTipo({
   delMar,
   onGrupo,
   onPescado,
-  onVerRecetario,
 }: {
   porGrupo: Map<string, Producto[]>;
   delMar: Producto[];
   onGrupo: (id: string) => void;
   onPescado: (p: Producto) => void;
-  onVerRecetario: () => void;
 }) {
   const { t } = useTranslation();
   const grupos = GRUPOS.filter((g) => (porGrupo.get(g.id) ?? []).length);
@@ -360,16 +356,6 @@ function PasoTipo({
         })}
       </ul>
       <Buscador delMar={delMar} onPescado={onPescado} />
-      <p className="mt-6 text-center">
-        <button
-          type="button"
-          onClick={onVerRecetario}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground-700 hover:text-foreground-950 underline underline-offset-4 decoration-background-300 cursor-pointer"
-        >
-          <i className="ri-book-open-line" aria-hidden="true"></i>
-          {t('recipes.prefer_house', { count: RECETAS.length })}
-        </button>
-      </p>
     </div>
   );
 }
