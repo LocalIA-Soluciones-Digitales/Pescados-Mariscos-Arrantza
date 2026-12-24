@@ -464,6 +464,11 @@ function RecetaDetalle({
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-sm font-semibold text-foreground-950 tabular-nums">≈ {formatCantidadIng(i)}</p>
+                      {i.ingrediente.principal && !i.porUnidad && (
+                        <p className="text-[11px] text-foreground-500 tabular-nums whitespace-nowrap">
+                          {t('recipes.per_person', { g: Math.round((i.cantidad * 1000) / raciones / 10) * 10 })}
+                        </p>
+                      )}
                       {i.disponible && i.importe !== null && (
                         <p className="text-xs text-foreground-400 tabular-nums">{formatEuros(i.importe)}</p>
                       )}

@@ -1142,6 +1142,7 @@ const common = {
   "recipes.see_recipe": "Ver receta",
   "recipes.featured_label": "Recomendación de hoy",
   "recipes.servings": "Raciones",
+  "recipes.per_person": "{{g}} g por persona",
   "recipes.servings_n": "{{n}} raciones",
   "recipes.difficulty_facil": "Fácil",
   "recipes.difficulty_media": "Media",

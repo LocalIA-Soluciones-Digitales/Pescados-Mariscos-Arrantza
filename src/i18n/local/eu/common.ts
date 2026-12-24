@@ -1143,6 +1143,7 @@ const common = {
   "recipes.see_recipe": "Ikusi errezeta",
   "recipes.featured_label": "Gaurko gomendioa",
   "recipes.servings": "Anoak",
+  "recipes.per_person": "{{g}} g pertsonako",
   "recipes.servings_n": "{{n}} anoa",
   "recipes.difficulty_facil": "Erraza",
   "recipes.difficulty_media": "Ertaina",

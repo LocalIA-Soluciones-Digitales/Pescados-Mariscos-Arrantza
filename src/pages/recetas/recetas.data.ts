@@ -65,7 +65,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['horno'],
     pescaderia: [
       {
-        texto: 'Besugo entero (unos 400 g por persona)',
+        texto: 'Besugo entero',
         principal: true,
         preparacion: 'oven_ready',
         alternativas: [
@@ -109,7 +109,7 @@ export const RECETAS: Receta[] = [
       {
         texto: 'Lomo de bakalao desalado',
         principal: true,
-        alternativas: [{ nombre: 'Lomo de Bakalao Desalado', cantidad: 0.8 }],
+        alternativas: [{ nombre: 'Lomo de Bakalao Desalado', cantidad: 1 }],
       },
     ],
     despensa: [
@@ -221,7 +221,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['horno'],
     pescaderia: [
       {
-        texto: 'Rodaballo entero (unos 500 g por persona)',
+        texto: 'Rodaballo entero',
         principal: true,
         preparacion: 'cleaned',
         alternativas: [
@@ -373,10 +373,10 @@ export const RECETAS: Receta[] = [
         texto: 'Langostinos',
         principal: true,
         alternativas: [
-          { nombre: 'Langostino Vivo', cantidad: 0.8 },
-          { nombre: 'Langostino Tigre', cantidad: 0.8 },
-          { nombre: 'Langostino Jumbo Crudo', cantidad: 0.8 },
-          { nombre: 'Langostino 20/30', cantidad: 0.8 },
+          { nombre: 'Langostino Vivo', cantidad: 1 },
+          { nombre: 'Langostino Tigre', cantidad: 1 },
+          { nombre: 'Langostino Jumbo Crudo', cantidad: 1 },
+          { nombre: 'Langostino 20/30', cantidad: 1 },
         ],
       },
     ],
@@ -798,7 +798,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['sin_espinas'],
     pescaderia: [
       {
-        texto: 'Bogavante (unos 300 g por persona)',
+        texto: 'Bogavante',
         principal: true,
         alternativas: [
           { nombre: 'Bogavante del País', cantidad: 1.2 },
@@ -873,7 +873,7 @@ export const RECETAS: Receta[] = [
     etiquetas: ['sin_espinas'],
     pescaderia: [
       {
-        texto: 'Buey de mar (unos 500 g por persona)',
+        texto: 'Buey de mar',
         principal: true,
         alternativas: [
           { nombre: 'Buey', cantidad: 2 },
@@ -915,8 +915,8 @@ export const RECETAS: Receta[] = [
         texto: 'Cigalas o carabineros',
         principal: true,
         alternativas: [
-          { nombre: 'Cigala', cantidad: 0.8 },
-          { nombre: 'Cola de Cigala', cantidad: 0.8 },
+          { nombre: 'Cigala', cantidad: 1 },
+          { nombre: 'Cola de Cigala', cantidad: 1 },
           { nombre: 'Carabinero (congelado)', cantidad: 0.6 },
         ],
       },
