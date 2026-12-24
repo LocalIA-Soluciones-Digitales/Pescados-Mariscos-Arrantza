@@ -88,6 +88,8 @@ export default function CocinaCon({
   onChange,
   onChangeCasa,
   onAbrirReceta,
+  onVerRecetario,
+  relacionadas,
 }: {
   productos: Producto[];
   /** Pescado elegido (uno): el asistente pregunta de uno en uno. */
@@ -96,6 +98,9 @@ export default function CocinaCon({
   onChange: (ids: string[]) => void;
   onChangeCasa: (ids: string[]) => void;
   onAbrirReceta: (id: string, con?: string) => void;
+  onVerRecetario: () => void;
+  /** Paso 3: recetas de la casa con el pescado elegido (las pinta la página). */
+  relacionadas?: React.ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const eu = i18n.language.startsWith('eu');
@@ -144,9 +149,9 @@ export default function CocinaCon({
   ];
 
   return (
-    <section className="bg-background-50 pb-10 md:pb-14">
+    <section className="bg-background-50 pt-6 md:pt-10">
       <div className="container-wide px-4 md:px-6 lg:px-12">
-        <div ref={caja} id="asistente" className="max-w-5xl mx-auto scroll-mt-20 md:scroll-mt-24">
+        <div ref={caja} id="asistente" className="max-w-5xl mx-auto scroll-mt-36 md:scroll-mt-40">
           {/* Dónde estás: 1 Tipo › 2 Pescado › 3 Cómo */}
           <ol className="flex items-center justify-center gap-1.5 md:gap-3 mb-6 md:mb-8" aria-label={t('recipes.steps_label')}>
             {pasos.map((s, i) => {
@@ -179,7 +184,7 @@ export default function CocinaCon({
           </ol>
 
           <div key={paso} className="animate-fade-up">
-            {paso === 1 && <PasoTipo porGrupo={porGrupo} delMar={delMar} onGrupo={setGrupoElegido} onPescado={elegirPescado} />}
+            {paso === 1 && <PasoTipo porGrupo={porGrupo} delMar={delMar} onGrupo={setGrupoElegido} onPescado={elegirPescado} onVerRecetario={onVerRecetario} />}
 
             {paso === 2 && grupo && (
               <PasoPescado lista={porGrupo.get(grupo) ?? []} titulo={t(`recipes.group_${grupo}`)} onPescado={elegirPescado} onVolver={() => irAPaso(1)} />
@@ -246,6 +251,8 @@ export default function CocinaCon({
                     ))}
                   </div>
 
+                  {relacionadas}
+
                   {/* Opcional: lo que tienes en casa ordena las ideas */}
                   <div className="mt-6 rounded-2xl border border-dashed border-background-300 px-4 py-4 md:px-6">
                     <p className="text-sm font-medium text-foreground-900 text-center">
@@ -311,11 +318,13 @@ function PasoTipo({
   delMar,
   onGrupo,
   onPescado,
+  onVerRecetario,
 }: {
   porGrupo: Map<string, Producto[]>;
   delMar: Producto[];
   onGrupo: (id: string) => void;
   onPescado: (p: Producto) => void;
+  onVerRecetario: () => void;
 }) {
   const { t } = useTranslation();
   const grupos = GRUPOS.filter((g) => (porGrupo.get(g.id) ?? []).length);
@@ -351,6 +360,16 @@ function PasoTipo({
         })}
       </ul>
       <Buscador delMar={delMar} onPescado={onPescado} />
+      <p className="mt-6 text-center">
+        <button
+          type="button"
+          onClick={onVerRecetario}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground-700 hover:text-foreground-950 underline underline-offset-4 decoration-background-300 cursor-pointer"
+        >
+          <i className="ri-book-open-line" aria-hidden="true"></i>
+          {t('recipes.prefer_house', { count: RECETAS.length })}
+        </button>
+      </p>
     </div>
   );
 }

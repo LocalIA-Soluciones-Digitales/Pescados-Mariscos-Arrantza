@@ -211,6 +211,27 @@ function TienesFalta({ r, casa }: { r: Receta; casa: string[] }) {
   );
 }
 
+/** Tarjeta pequeña (paso 3 del asistente): foto, nombre y tiempo. */
+function RecetaMini({ rr, onOpen }: { rr: RecetaResuelta; onOpen: () => void }) {
+  const { i18n } = useTranslation();
+  const titulo = tituloReceta(rr.receta, i18n.language);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group snap-start shrink-0 w-[62%] sm:w-[40%] md:w-auto text-left rounded-xl overflow-hidden bg-white border border-background-200/80 transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-background-100">
+        <FotoReceta producto={rr.productoPrincipal} imagen={rr.receta.imagen} alt={titulo} />
+      </div>
+      <div className="px-3 py-2.5">
+        <p className="text-sm font-heading font-semibold text-foreground-950 leading-snug line-clamp-2">{titulo}</p>
+        <MetaReceta r={rr.receta} className="mt-1.5" />
+      </div>
+    </button>
+  );
+}
+
 function RecetaCard({ rr, onOpen, casa }: { rr: RecetaResuelta; onOpen: () => void; casa: string[] }) {
   const { t, i18n } = useTranslation();
   const titulo = tituloReceta(rr.receta, i18n.language);
@@ -661,7 +682,7 @@ function PreguntaReceta() {
   const [texto, setTexto] = useState('');
   const href = `https://api.whatsapp.com/send?phone=${TIENDA_WA}&text=${encodeURIComponent(t('recipes.ask_message', { texto: texto.trim() }))}`;
   return (
-    <div className="mt-16 md:mt-24 rounded-2xl bg-primary-500 text-background-50 px-5 py-8 md:px-12 md:py-12 grid md:grid-cols-[1fr_1.1fr] gap-6 md:gap-10 md:items-center">
+    <div className="mt-12 md:mt-20 rounded-2xl bg-primary-500 text-background-50 px-5 py-8 md:px-12 md:py-12 grid md:grid-cols-[1fr_1.1fr] gap-6 md:gap-10 md:items-center">
       <div>
         <h2 className="text-2xl md:text-3xl font-heading font-semibold leading-tight mb-2">{t('recipes.cta_title')}</h2>
         <p className="text-sm md:text-base text-background-50/70 leading-relaxed">{t('recipes.cta_text')}</p>
@@ -713,6 +734,26 @@ export default function RecetasPage() {
     return p ? [p] : [];
   });
   const [casa, setCasa] = useState<string[]>([]);
+  // Dos formas de entrar, siempre a la vista: por pescado o el recetario.
+  const [vista, setVistaEstado] = useState<'pescado' | 'recetario'>(() => (searchParams.get('ver') === 'recetario' ? 'recetario' : 'pescado'));
+  const pestanas = useRef<HTMLDivElement>(null);
+  const setVista = (v: 'pescado' | 'recetario') => {
+    setVistaEstado(v);
+    setSearchParams(
+      (prev) => {
+        if (v === 'recetario') prev.set('ver', 'recetario');
+        else prev.delete('ver');
+        return prev;
+      },
+      { replace: true },
+    );
+    // Si las pestañas ya están pegadas arriba, lo nuevo empieza justo debajo.
+    const el = pestanas.current;
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth >= 768 ? 80 : 64);
+      if (window.scrollY > y) window.scrollTo({ top: y, behavior: 'auto' });
+    }
+  };
   const [busqueda, setBusqueda] = useState('');
 
   const recetas = useMemo(() => RECETAS.map((r) => localizar(r, i18n.language)), [i18n.language]);
@@ -769,6 +810,8 @@ export default function RecetasPage() {
   const destacada = !hayFiltros ? filtradas.find((rr) => rr.disponibleHoy) ?? null : null;
   const rejilla = destacada ? filtradas.filter((rr) => rr !== destacada) : filtradas;
   const disponiblesHoy = resueltas.filter((rr) => rr.disponibleHoy).length;
+  // Paso 3 del asistente: las recetas de la casa que llevan el pescado elegido.
+  const relacionadas = elegidos.length ? resueltas.filter((rr) => porPescado.get(rr.receta.id)) : [];
 
   const llegaConPescado = useRef(searchParams.get('pescado'));
   useEffect(() => {
@@ -838,7 +881,7 @@ export default function RecetasPage() {
       <Navbar />
       <main id="main-content">
         {/* Cabecera */}
-        <section className="relative pt-24 md:pt-32 pb-8 md:pb-10 bg-background-50 overflow-hidden">
+        <section className="relative pt-24 md:pt-32 pb-6 md:pb-8 bg-background-50 overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-64 bg-gradient-to-b from-background-100/60 to-transparent pointer-events-none" />
           <div className="relative container-wide px-4 md:px-6 lg:px-12">
             <div className="max-w-2xl mx-auto text-center">
@@ -859,23 +902,70 @@ export default function RecetasPage() {
           </div>
         </section>
 
-        {/* ¿Qué pescado tienes? */}
-        <CocinaCon
-          productos={productos}
-          seleccion={seleccion}
-          casa={casa}
-          onChange={setSeleccion}
-          onChangeCasa={setCasa}
-          onAbrirReceta={abrir}
-        />
+        {/* Pestañas: por pescado / recetas de la casa */}
+        <div ref={pestanas} className="sticky top-16 md:top-20 z-30 bg-background-50/95 backdrop-blur-md border-b border-background-200/70">
+          <div className="container-wide px-4 md:px-6 lg:px-12 py-2.5 md:py-3">
+            <div role="tablist" aria-label={t('recipes.tabs_label')} className="grid grid-cols-2 gap-1 max-w-md mx-auto p-1 rounded-full bg-background-100">
+              {([
+                { id: 'pescado', icon: 'ri-search-eye-line', texto: t('recipes.tab_fish') },
+                { id: 'recetario', icon: 'ri-book-open-line', texto: t('recipes.tab_house'), n: recetas.length },
+              ] as const).map((p) => {
+                const activa = vista === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activa}
+                    onClick={() => setVista(p.id)}
+                    className={`inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-full text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
+                      activa ? 'bg-white text-foreground-950 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.15)]' : 'text-foreground-500 hover:text-foreground-900'
+                    }`}
+                  >
+                    <i className={p.icon} aria-hidden="true"></i>
+                    {p.texto}
+                    {'n' in p && <span className="hidden sm:inline text-xs tabular-nums text-foreground-400">{p.n}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {vista === 'pescado' && (
+          <CocinaCon
+            productos={productos}
+            seleccion={seleccion}
+            casa={casa}
+            onChange={setSeleccion}
+            onChangeCasa={setCasa}
+            onAbrirReceta={abrir}
+            onVerRecetario={() => setVista('recetario')}
+            relacionadas={
+              relacionadas.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="text-lg md:text-xl font-heading font-semibold text-foreground-950 mb-3">
+                    {t('recipes.related_title', { nombre: elegidos.map((p) => pickLang(p, 'nombre', i18n.language)).join(', ') })}
+                  </h3>
+                  <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-4 md:gap-4">
+                    {relacionadas.map((rr) => (
+                      <RecetaMini key={rr.receta.id} rr={rr} onOpen={() => abrir(rr.receta.id)} />
+                    ))}
+                  </div>
+                </div>
+              )
+            }
+          />
+        )}
 
         {/* Recetas de la casa */}
-        <section className="bg-background-50 border-t border-background-200/70">
-          <div className="container-wide px-4 md:px-6 lg:px-12 pt-10 md:pt-14 pb-16 md:pb-24">
+        {vista === 'recetario' && (
+        <section className="bg-background-50">
+          <div className="container-wide px-4 md:px-6 lg:px-12 pt-6 md:pt-10">
             <div className="flex items-end justify-between gap-4 mb-4">
               <div>
-                <h2 className="text-2xl md:text-3xl font-heading font-semibold text-foreground-950">{t('recipes.house_title')}</h2>
-                <p className="text-sm text-foreground-500 mt-1">
+                <h2 className="sr-only">{t('recipes.house_title')}</h2>
+                <p className="text-sm text-foreground-500">
                   {t('recipes.house_hint', { count: filtradas.length })}
                   {elegidos.length > 0 && filtradas.some((rr) => porPescado.get(rr.receta.id)) && (
                     <> · {t('recipes.house_first_with', { lista: elegidos.map((p) => pickLang(p, 'nombre', i18n.language)).join(', ') })}</>
@@ -1000,7 +1090,13 @@ export default function RecetasPage() {
               )}
             </div>
 
-            {/* ¿Otra receta? Se pregunta a la tienda por WhatsApp */}
+          </div>
+        </section>
+        )}
+
+        {/* ¿Otra receta? Se pregunta a la tienda por WhatsApp */}
+        <section className="bg-background-50">
+          <div className="container-wide px-4 md:px-6 lg:px-12 pb-16 md:pb-24">
             <PreguntaReceta />
           </div>
         </section>
