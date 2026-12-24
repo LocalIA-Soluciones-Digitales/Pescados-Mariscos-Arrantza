@@ -149,11 +149,11 @@ export default function CocinaCon({
   ];
 
   return (
-    <section className="bg-background-50 pt-6 md:pt-10">
+    <section className="bg-background-50 pt-5 md:pt-7">
       <div className="container-wide px-4 md:px-6 lg:px-12">
         <div ref={caja} id="asistente" className="max-w-5xl mx-auto scroll-mt-36 md:scroll-mt-40">
           {/* Dónde estás: 1 Tipo › 2 Pescado › 3 Cómo */}
-          <ol className="flex items-center justify-center gap-1.5 md:gap-3 mb-6 md:mb-8" aria-label={t('recipes.steps_label')}>
+          <ol className="flex items-center justify-center gap-1.5 md:gap-3 mb-4 md:mb-5" aria-label={t('recipes.steps_label')}>
             {pasos.map((s, i) => {
               const hecho = s.n < paso;
               const actual = s.n === paso;
@@ -295,7 +295,7 @@ export default function CocinaCon({
 /** Título de cada paso, con «volver» a la izquierda. */
 function Cabecera({ titulo, pista, onVolver, volver }: { titulo: string; pista?: string; onVolver?: () => void; volver?: string }) {
   return (
-    <div className="relative text-center mb-5 md:mb-6">
+    <div className="relative text-center mb-4 md:mb-5">
       {onVolver && (
         <button
           type="button"
@@ -306,8 +306,8 @@ function Cabecera({ titulo, pista, onVolver, volver }: { titulo: string; pista?:
           {volver}
         </button>
       )}
-      <h2 className="text-2xl md:text-3xl font-heading font-semibold text-foreground-950 leading-tight">{titulo}</h2>
-      {pista && <p className="text-sm text-foreground-500 mt-1.5">{pista}</p>}
+      <h2 className="text-2xl md:text-[28px] font-heading font-semibold text-foreground-950 leading-tight">{titulo}</h2>
+      {pista && <p className="text-sm text-foreground-500 mt-1">{pista}</p>}
     </div>
   );
 }

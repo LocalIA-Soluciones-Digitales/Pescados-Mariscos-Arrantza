@@ -1126,9 +1126,8 @@ const common = {
   "pieces.edit_hint": "Aldatu piezak edo pisua",
   // Recetas
   "nav.recipes": "Errezetak",
-  "recipes.label": "Etxeko errezetak",
   "recipes.title": "Zer sukaldatu gaurko generoarekin",
-  "recipes.subtitle": "Betiko errezeta errazak, gaur saltokian dugun arrain eta itsaskiarekin. Aukeratu bat, doitu anoak eta eraman generoa prestatuta.",
+  "recipes.subtitle": "Aukeratu arrain bat eta nola prestatu esango dizugu, edo begiratu gure errezetak. Prestatuta eramango duzu.",
   "recipes.today_count": "{{total}} errezetatik {{n}}, gaur gure generoarekin",
   "recipes.filter_all": "Guztiak",
   "recipes.occasion_diario": "Egunerokoa",

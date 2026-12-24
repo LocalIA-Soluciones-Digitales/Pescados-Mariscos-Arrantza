@@ -1125,9 +1125,8 @@ const common = {
   "pieces.edit_hint": "Cambiar piezas o peso",
   // Recetas
   "nav.recipes": "Recetas",
-  "recipes.label": "Recetas de la casa",
   "recipes.title": "Qué cocinar con lo que hay hoy",
-  "recipes.subtitle": "Recetas sencillas y de siempre con el pescado y el marisco que tenemos hoy en el mostrador. Elige una, ajusta las raciones y llévate el género ya preparado.",
+  "recipes.subtitle": "Elige un pescado y te decimos cómo cocinarlo, o mira nuestras recetas. Te lo llevas ya preparado.",
   "recipes.today_count": "{{n}} de {{total}} recetas, hoy con nuestro género",
   "recipes.filter_all": "Todas",
   "recipes.occasion_diario": "Para diario",
